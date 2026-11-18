@@ -163,6 +163,9 @@ const tr = {
     stats: "İstatistik araçları",
     pdf: "PDF araçları",
   },
+  legal: {
+    updated: "Son güncelleme",
+  },
   breadcrumbs: "Sayfa yolu",
 };
 
@@ -326,6 +329,9 @@ const en: Ui = {
     home: "Back to home",
     stats: "Statistics tools",
     pdf: "PDF tools",
+  },
+  legal: {
+    updated: "Last updated",
   },
   breadcrumbs: "Breadcrumb",
 };

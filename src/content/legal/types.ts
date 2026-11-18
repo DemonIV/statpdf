@@ -19,11 +19,9 @@ export interface LegalContext {
   operator: string;
   address: string;
   email: string;
-  /** Formatted date of the last change to the legal texts. */
-  updated: string;
   statsCount: number;
   pdfCount: number;
   services: { analytics: boolean; ads: boolean; adsense: boolean };
   consentMode: "advanced" | "basic";
-  paths: { contact: string; privacy: string; cookies: string };
+  paths: { contact: string; privacy: string; cookies: string; terms: string };
 }
