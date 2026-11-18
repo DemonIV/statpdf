@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .sheet { fill: #ffffff; stroke: #16233b; }
+    .fold { stroke: #16233b; }
+    .curve { stroke: #2747c7; }
+    @media (prefers-color-scheme: dark) {
+      .sheet { fill: #172236; stroke: #e7ecf4; }
+      .fold { stroke: #e7ecf4; }
+      .curve { stroke: #93a9ff; }
+    }
+  </style>
+  <path class="sheet" d="M7 2.5h12.5L26 9v20.5H7z" stroke-width="1.6" stroke-linejoin="round"/>
+  <path class="fold" d="M19.5 2.5V9H26" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M10 24.5c3 0 3.6-10 6.5-10s3.5 10 6.5 10z" fill="#ffe55c"/>
+  <path class="curve" d="M10 24.5c3 0 3.6-10 6.5-10s3.5 10 6.5 10" fill="none" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

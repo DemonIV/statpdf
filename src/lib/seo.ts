@@ -55,11 +55,28 @@ export interface PageSeo {
   publishedTime?: string;
 }
 
+/** Size of the generated Open Graph cards (src/app/og). */
+export const OG_SIZE = { width: 1200, height: 630 } as const;
+
+/** Where the Open Graph card of a page is served: "/" → "/og/tr.png". */
+export function ogImagePath(pagePath: string): string {
+  return `/og${pagePath === "/" ? "/tr" : pagePath}.png`;
+}
+
 /** Canonical, hreflang, Open Graph and Twitter tags for one page. */
 export function pageMetadata(seo: PageSeo): Metadata {
   const { locale, title, description, paths } = seo;
   const url = absoluteUrl(paths[locale]);
   const fullTitle = seo.absoluteTitle ? title : `${title} | ${SITE_NAME}`;
+  // Listed explicitly: a page's own openGraph replaces its parents', so an
+  // image inherited from a layout segment would be dropped.
+  const image = {
+    url: ogImagePath(paths[locale]),
+    width: OG_SIZE.width,
+    height: OG_SIZE.height,
+    alt: title,
+    type: "image/png",
+  };
 
   return {
     title: seo.absoluteTitle ? { absolute: title } : title,
@@ -80,6 +97,7 @@ export function pageMetadata(seo: PageSeo): Metadata {
       locale: ogLocales[locale],
       alternateLocale: [ogLocales[otherLocale(locale)]],
       type: seo.type ?? "website",
+      images: [image],
       ...(seo.type === "article" && seo.publishedTime
         ? { publishedTime: seo.publishedTime }
         : {}),
@@ -88,6 +106,7 @@ export function pageMetadata(seo: PageSeo): Metadata {
       card: "summary_large_image",
       title: fullTitle,
       description,
+      images: [{ url: image.url, alt: image.alt }],
     },
   };
 }

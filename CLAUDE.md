@@ -36,36 +36,35 @@ Code, comments and commit messages are in English.
 - **Design tokens:** defined in `src/app/globals.css`. Use the component classes there (`.shell`, `.btn`, `.control`, `.apa-table`, `.prose`, `.toc-row`, …).
 - **Number formatting:** use `src/lib/format.ts`. Turkish uses a decimal comma and "%x"; English uses APA ".021".
 
-## Status (2026-11-19)
+## Status (2026-11-18)
 
 Done:
 - Scaffold.
 - Statistics engine and tests.
 - i18n, registry, all tool content (55 tools × 2 languages), 6 guides × 2 languages.
 - SEO helpers, layout components, consent banner, ad slots.
-- Views: Home, Hub, Tool, Guides.
+- Views: Home, Hub, Tool, Guides, Legal, NotFound.
 - `ContentBlocks` (`[[tool-id|text]]`, `[[/path|text]]`, `[[https:…|text]]` links).
+- Legal pages (`src/content/legal`), built from a `LegalContext`; they list only the Google services that are configured.
+- Route tree: both root layouts (`ensureStatic = 'navigation'`), all pages, a `not-found.tsx` per locale and a bilingual `global-not-found.tsx`.
+- Site files: `sitemap.ts`, `robots.ts` (disallows Vercel previews), `manifest.ts`, `icon.svg`, `apple-icon.tsx`, `ads.txt/route.ts`.
+- Open Graph cards for all 140 pages (see notes below).
+- `typecheck`, `lint`, `test` and `build` (294 routes) are clean.
 
 Next, in order:
-1. **Legal pages.** `src/content/legal/types.ts` exists.
-   - Still to write: `tr.ts`, `en.ts`, `index.ts` and `src/views/LegalView.tsx`.
-   - Pages: about, contact, privacy (KVKK and GDPR), cookies, terms.
-   - Texts are built from a `LegalContext` and list only the Google services that are configured.
-   - Use `OPERATOR` and `LEGAL_UPDATED` from `src/lib/site.ts`.
-2. **Route tree.**
-   - Root layouts `src/app/(tr)/layout.tsx` and `src/app/en/layout.tsx`, built on `SiteShell`. Each needs a metadata title template `"%s | StatPDF"`, `metadataBase` and verification tags. Consider `export const ensureStatic = 'navigation'` so unknown slugs return a real 404.
-   - All pages, plus a `not-found.tsx` per locale.
-   - `src/app/global-not-found.tsx`: bilingual, and it must import `globals.css` and the fonts itself.
-   - Delete the scaffold leftovers: `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/favicon.ico` and `public/*.svg`.
-3. **Site files.**
-   - `sitemap.ts` (with `alternates.languages`), `robots.ts`, `manifest.ts`, `icon.svg`, `apple-icon.tsx`, and an `ads.txt/route.ts` built from `NEXT_PUBLIC_ADSENSE_CLIENT`.
-   - Open Graph images through `next/og`, using the fonts in `src/assets/fonts`.
-   - After the build, check that pages without their own OG image still get `og:image`.
-4. Run `npm run typecheck`, `npm run lint` and `npm run build` until they are clean.
-5. **Statistics tool UIs.**
+1. **Statistics tool UIs.**
    - Shared input and result components, APA sentence, SVG charts.
    - All 35 tools, registered in `src/components/tools/ToolRenderer.tsx`; call `trackToolComplete`.
-6. **PDF.** Pure ops in `src/lib/pdf` (`Uint8Array` → `Uint8Array`, tested in Node), then the 20 tool UIs.
-7. **Wrap-up.**
+2. **PDF.** Pure ops in `src/lib/pdf` (`Uint8Array` → `Uint8Array`, tested in Node), then the 20 tool UIs.
+3. **Wrap-up.**
    - Rewrite `README.md` (setup, IDs, deploy).
    - Run the verification list in `docs/PLAN.md`.
+
+## Notes
+
+- **Open Graph:** `pageMetadata()` sets `og:image` explicitly to `/og/<page path>.png`. The `/og/[...path]` route renders the card from the registry in `src/lib/og/cards.ts`.
+  - We do not rely on `opengraph-image` files: a page's own `openGraph` replaces its parents', so a layout-level image would be dropped.
+  - A new page that uses `pageMetadata()` needs a card in that registry, or its `og:image` returns 404.
+  - Fonts are read with `readFileSync` because async file I/O stops a route handler from being prerendered.
+- **404s:** `notFound()` for an unknown slug returns status 404. The HTML is Next's recovery shell (`<html id="__next_error__">`), and the browser renders the locale's `not-found` from the Flight data in the same response. This is Next 16.4 behavior, not a bug.
+- **Local server:** stop `next start` with `pkill -f next-server`. `pkill -f "next start"` leaves the server running on the old build.
