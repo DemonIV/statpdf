@@ -1,0 +1,489 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Design tokens. The palette comes from the desk of someone writing a thesis:
+  cool paper, ink, a cobalt pen for statistics, the red of a PDF file icon,
+  and a yellow highlighter reserved for results that matter.
+*/
+:root {
+  --paper: #f6f8fb;
+  --surface: #ffffff;
+  --sunken: #edf1f6;
+  --ink: #16233b;
+  --ink-2: #3f4d66;
+  --ink-3: #5f6c85;
+  --line: #d6dde8;
+  --cobalt: #2747c7;
+  --cobalt-strong: #1b3399;
+  --cobalt-wash: #e9eefc;
+  --on-cobalt: #ffffff;
+  --pdf: #cf3a32;
+  --pdf-wash: #fbeceb;
+  --mark: #ffe55c;
+  --mark-ink: #16233b;
+  --danger: #b3261e;
+  --ok: #1d6f47;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #0f1828;
+  --surface: #172236;
+  --sunken: #1d2a42;
+  --ink: #e7ecf4;
+  --ink-2: #bcc6d8;
+  --ink-3: #93a0b8;
+  --line: #2c3b58;
+  --cobalt: #93a9ff;
+  --cobalt-strong: #b7c6ff;
+  --cobalt-wash: #1f2c4f;
+  --on-cobalt: #0f1828;
+  --pdf: #ff8f80;
+  --pdf-wash: #3a2126;
+  --danger: #ff8f80;
+  --ok: #6fd3a0;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-strong: var(--cobalt-strong);
+  --color-cobalt-wash: var(--cobalt-wash);
+  --color-on-cobalt: var(--on-cobalt);
+  --color-pdf: var(--pdf);
+  --color-pdf-wash: var(--pdf-wash);
+  --color-mark: var(--mark);
+  --color-mark-ink: var(--mark-ink);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-plex), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-serif: var(--font-stix), "Times New Roman", Times, serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    font-feature-settings: "tnum" 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--mark);
+    color: var(--mark-ink);
+  }
+
+  button,
+  [role="button"],
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  dialog {
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background: rgb(15 24 40 / 0.55);
+  }
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 74rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .shell {
+      padding-inline: 2rem;
+    }
+  }
+
+  /* Underlined text link */
+  .link {
+    color: var(--cobalt);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  .link:hover {
+    color: var(--cobalt-strong);
+    text-decoration-thickness: 2px;
+  }
+
+  /* Highlighter stroke: marks results that are statistically significant
+     and the one figure on a page the reader came for. */
+  .mark {
+    background: linear-gradient(transparent 8%, var(--mark) 8%, var(--mark) 92%, transparent 92%);
+    color: var(--mark-ink);
+    padding: 0 0.22em;
+    border-radius: 2px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  /* Table-of-contents row with a dotted leader, as in a thesis. */
+  .toc-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    column-gap: 0.6rem;
+    padding-block: 0.55rem;
+    text-decoration: none;
+  }
+
+  .toc-row .toc-leader {
+    border-bottom: 1px dotted var(--ink-3);
+    transform: translateY(-0.28em);
+    min-width: 1.5rem;
+    opacity: 0.7;
+  }
+
+  .toc-row .toc-name {
+    font-weight: 500;
+  }
+
+  .toc-row .toc-note {
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    text-align: right;
+  }
+
+  .toc-row:hover .toc-name {
+    color: var(--cobalt);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  @media (max-width: 639px) {
+    .toc-row {
+      grid-template-columns: 1fr;
+      row-gap: 0.1rem;
+    }
+
+    .toc-row .toc-leader {
+      display: none;
+    }
+
+    .toc-row .toc-note {
+      text-align: left;
+    }
+  }
+
+  /* Form controls */
+  .field-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.3rem;
+  }
+
+  .field-hint {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+    margin-top: 0.3rem;
+  }
+
+  .control {
+    width: 100%;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.5rem 0.7rem;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+
+  .control:hover {
+    border-color: var(--ink-3);
+  }
+
+  .control:focus-visible {
+    outline: 2px solid var(--cobalt);
+    outline-offset: 0;
+    border-color: var(--cobalt);
+  }
+
+  .control[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  textarea.control {
+    resize: vertical;
+    min-height: 6.5rem;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 6px;
+    padding: 0.55rem 1rem;
+    font-weight: 500;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+  }
+
+  .btn-primary {
+    background: var(--cobalt);
+    color: var(--on-cobalt);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--cobalt-strong);
+  }
+
+  .btn-quiet {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+
+  .btn-quiet:hover:not(:disabled) {
+    border-color: var(--ink-3);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-2);
+    padding-inline: 0.6rem;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--sunken);
+    color: var(--ink);
+  }
+
+  .btn-sm {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Results set like a table in an APA manuscript: horizontal rules only. */
+  .apa-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9375rem;
+    border-top: 1.5px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  .apa-table caption {
+    caption-side: top;
+    text-align: left;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1rem;
+    padding-bottom: 0.45rem;
+  }
+
+  .apa-table th,
+  .apa-table td {
+    padding: 0.42rem 0.75rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .apa-table thead th {
+    font-weight: 500;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .apa-table th:first-child,
+  .apa-table td:first-child {
+    text-align: left;
+    padding-left: 0.25rem;
+    white-space: normal;
+  }
+
+  .apa-table tbody th {
+    font-weight: 400;
+  }
+
+  .apa-table tr.rule-above > * {
+    border-top: 1px solid var(--line);
+  }
+
+  /* Long-form copy under a tool and in guides */
+  .prose {
+    max-width: 44rem;
+    color: var(--ink-2);
+  }
+
+  .prose h2 {
+    color: var(--ink);
+    font-size: 1.5rem;
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .prose h3 {
+    color: var(--ink);
+    font-size: 1.1875rem;
+    margin-top: 1.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .prose p {
+    margin-block: 0.75rem;
+  }
+
+  .prose ul,
+  .prose ol {
+    margin-block: 0.75rem;
+    padding-left: 1.25rem;
+  }
+
+  .prose ul {
+    list-style: disc;
+  }
+
+  .prose ol {
+    list-style: decimal;
+  }
+
+  .prose li {
+    margin-block: 0.3rem;
+  }
+
+  .prose li::marker {
+    color: var(--ink-3);
+  }
+
+  .prose strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .prose a {
+    color: var(--cobalt);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-block: 1rem;
+    font-size: 0.9375rem;
+    border-top: 1.5px solid var(--ink);
+    border-bottom: 1.5px solid var(--ink);
+  }
+
+  .prose th,
+  .prose td {
+    text-align: left;
+    padding: 0.45rem 0.6rem;
+    vertical-align: top;
+  }
+
+  .prose thead th {
+    border-bottom: 1px solid var(--ink);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .prose tbody tr + tr td {
+    border-top: 1px solid var(--line);
+  }
+
+  /* A formula set in the serif face, like in a paper */
+  .formula {
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-style: italic;
+    color: var(--ink);
+    background: var(--sunken);
+    border-radius: 6px;
+    padding: 0.7rem 1rem;
+    margin-block: 0.75rem;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+}
