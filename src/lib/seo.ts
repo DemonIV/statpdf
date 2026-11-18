@@ -1,6 +1,46 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { publicEnv } from "@/lib/env";
 import { ogLocales, otherLocale, xDefaultLocale, type Locale } from "@/lib/i18n/config";
-import { absoluteUrl, SITE_NAME } from "@/lib/site";
+import { getUi } from "@/lib/i18n/ui";
+import { absoluteUrl, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+
+/**
+ * Defaults for every page under a root layout: the title template, the base
+ * for relative URLs and the search engine verification tags. Pages override
+ * title, description, canonical and Open Graph through pageMetadata().
+ */
+export function rootMetadata(locale: Locale): Metadata {
+  const { google, bing, yandex } = publicEnv.verification;
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: `${SITE_NAME}: ${SITE_TAGLINE[locale]}`,
+      template: `%s | ${SITE_NAME}`,
+    },
+    description: getUi(locale).home.description,
+    applicationName: SITE_NAME,
+    // Stops mobile Safari from turning statistics output into phone links.
+    formatDetection: { telephone: false, email: false, address: false },
+    verification: {
+      ...(google ? { google } : {}),
+      ...(yandex ? { yandex } : {}),
+      ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+    },
+    openGraph: {
+      siteName: SITE_NAME,
+      locale: ogLocales[locale],
+      type: "website",
+    },
+  };
+}
+
+/** Browser chrome follows the paper colour of the light and dark themes. */
+export const rootViewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f8fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1828" },
+  ],
+};
 
 export interface PageSeo {
   locale: Locale;

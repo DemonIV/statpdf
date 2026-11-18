@@ -12,7 +12,14 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Minified pdf.js and tesseract workers copied by scripts/copy-assets.mjs.
+    "public/vendor/**",
   ]),
+  {
+    // App Router only: a <head> element in a root layout (SiteShell,
+    // global-not-found) is the documented way to add inline scripts.
+    rules: { "@next/next/no-head-element": "off" },
+  },
 ]);
 
 export default eslintConfig;

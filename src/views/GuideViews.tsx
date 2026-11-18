@@ -15,6 +15,7 @@ import { getUi } from "@/lib/i18n/ui";
 import { articleLd, itemListLd, pageMetadata } from "@/lib/seo";
 import { CONTENT_UPDATED } from "@/lib/site";
 import { getTool } from "@/lib/tools/registry";
+import { notFoundMetadata } from "./NotFoundView";
 
 /** Titles and one-line summaries of every guide. */
 export function GuideTeasers({ locale }: { locale: Locale }) {
@@ -83,7 +84,7 @@ export function guideStaticParams(locale: Locale): { slug: string }[] {
 
 export function guideMetadata(locale: Locale, slug: string): Metadata {
   const guide = findGuideBySlug(locale, slug);
-  if (!guide) return {};
+  if (!guide) return notFoundMetadata(locale);
   const content = getGuideContent(guide.id, locale);
   return pageMetadata({
     locale,

@@ -12,6 +12,7 @@ import { routePath, toolPath } from "@/lib/i18n/routes";
 import { getUi } from "@/lib/i18n/ui";
 import { faqLd, howToLd, pageMetadata, webApplicationLd } from "@/lib/seo";
 import { findToolBySlug, tools, toolsIn, type ToolCategory, type ToolDef } from "@/lib/tools/registry";
+import { notFoundMetadata } from "./NotFoundView";
 
 export function toolStaticParams(locale: Locale, category: ToolCategory): { slug: string }[] {
   return toolsIn(category).map((tool) => ({ slug: tool.slug[locale] }));
@@ -19,7 +20,7 @@ export function toolStaticParams(locale: Locale, category: ToolCategory): { slug
 
 export function toolMetadata(locale: Locale, category: ToolCategory, slug: string): Metadata {
   const tool = findToolBySlug(category, locale, slug);
-  if (!tool) return {};
+  if (!tool) return notFoundMetadata(locale);
   const content = getToolContent(tool.id, locale);
   return pageMetadata({
     locale,
