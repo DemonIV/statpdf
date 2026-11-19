@@ -46,6 +46,17 @@ const components: Record<string, ComponentType<ToolProps>> = {
   "repeated-measures-anova": load(() => import("./stats/RepeatedAnova")),
   "two-way-anova": load(() => import("./stats/TwoWayAnova")),
   "proportion-test": load(() => import("./stats/ProportionTest")),
+  "mann-whitney-u": load(() => import("./stats/MannWhitney")),
+  "wilcoxon-signed-rank": load(() => import("./stats/Wilcoxon")),
+  "kruskal-wallis": load(() => import("./stats/KruskalWallis")),
+  friedman: load(() => import("./stats/Friedman")),
+  "chi-square-independence": load(() => import("./stats/ChiSquareIndependence")),
+  "chi-square-goodness": load(() => import("./stats/ChiSquareGoodness")),
+  mcnemar: load(() => import("./stats/McNemar")),
+  correlation: load(() => import("./stats/Correlation")),
+  "linear-regression": load(() => import("./stats/LinearRegression")),
+  "multiple-regression": load(() => import("./stats/MultipleRegression")),
+  "logistic-regression": load(() => import("./stats/LogisticRegression")),
 };
 
 export function hasTool(id: string): boolean {

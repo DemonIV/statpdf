@@ -230,7 +230,7 @@ export function CountGrid({
                         onPaste={onPaste}
                         aria-label={`${row} × ${col}`}
                         aria-invalid={bad || undefined}
-                        className={`control w-20 text-right tabular-nums${square && i === j ? " bg-cobalt-wash" : ""}`}
+                        className={`control w-full min-w-[5rem] text-right tabular-nums${square && i === j ? " bg-cobalt-wash" : ""}`}
                       />
                     </td>
                   );

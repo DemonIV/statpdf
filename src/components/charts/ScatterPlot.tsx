@@ -57,7 +57,8 @@ export function ScatterPlot({
         const yValues = points.map((p) => p.y);
         if (band) band.forEach((b) => yValues.push(b.lower, b.upper));
         if (zeroLine) yValues.push(0);
-        const [x0, x1] = niceDomain(...pad(extent(points.map((p) => p.x)), 0.04), 6);
+        const [xMin, xMax] = extent(points.map((p) => p.x));
+        const [x0, x1] = niceDomain(...pad([xMin, xMax], 0.04), 6);
         const [y0, y1] = niceDomain(...pad(extent(yValues), 0.04), 6);
         const yTicks = niceTicks(y0, y1, 6);
         const yDigits = tickDigits(yTicks);
@@ -100,11 +101,12 @@ export function ScatterPlot({
               {bandPath ? <path d={bandPath} fill="var(--series-1)" fillOpacity={0.1} /> : null}
               {zeroLine ? <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="var(--ink-2)" strokeWidth={1.25} /> : null}
               {line ? (
+                // Only across the observed x range: no extrapolation.
                 <line
-                  x1={x(x0)}
-                  x2={x(x1)}
-                  y1={y(line.intercept + line.slope * x0)}
-                  y2={y(line.intercept + line.slope * x1)}
+                  x1={x(xMin)}
+                  x2={x(xMax)}
+                  y1={y(line.intercept + line.slope * xMin)}
+                  y2={y(line.intercept + line.slope * xMax)}
                   stroke="var(--ink)"
                   strokeWidth={2}
                   strokeLinecap="round"

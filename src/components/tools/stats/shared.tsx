@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { AlphaText } from "@/components/tools/kit/fields";
 import { NumberField, TextField } from "@/components/tools/kit/fields";
 import type { KitLabels } from "@/components/tools/kit/labels";
@@ -287,4 +287,111 @@ export function PairwiseTable({
       note={note}
     />
   );
+}
+
+// ── Regression helpers ──────────────────────────────────────────────────
+
+export function regressionMessage(reason: string, locale: Locale): string {
+  const tr: Record<string, string> = {
+    collinear: "Bağımsız değişkenler arasında tam (ya da neredeyse tam) çoklu bağlantı var; bir değişkeni çıkarın.",
+    "too-few-cases": "Gözlem sayısı, değişken sayısına göre çok az.",
+    constant: "Değişkenlerden biri sabit (tüm değerleri aynı) ya da bağımlı değişkenin tek bir sınıfı var.",
+    "not-binary": "Bağımlı değişken yalnızca 0 ve 1 değerlerini almalı.",
+    separation: "Model yakınsamadı: bir bağımsız değişken sonucu tam olarak ayırıyor (tam ayrışma). Değişkeni çıkarın ya da veriyi artırın.",
+  };
+  const en: Record<string, string> = {
+    collinear: "The predictors are perfectly (or almost perfectly) collinear; remove one of them.",
+    "too-few-cases": "There are too few cases for this many variables.",
+    constant: "A variable is constant (all values equal), or the outcome has only one class.",
+    "not-binary": "The outcome must take only the values 0 and 1.",
+    separation: "The model did not converge: a predictor separates the outcome completely. Remove it or add data.",
+  };
+  return (locale === "tr" ? tr : en)[reason] ?? (locale === "tr" ? "Model hesaplanamadı." : "The model could not be fitted.");
+}
+
+/** Chooses the outcome column and the predictors from a pasted table. */
+export function VariablePicker({
+  names,
+  outcome,
+  onOutcome,
+  predictors,
+  onPredictors,
+  locale,
+}: {
+  names: string[];
+  outcome: number;
+  onOutcome: (index: number) => void;
+  predictors: number[];
+  onPredictors: (indexes: number[]) => void;
+  locale: Locale;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,16rem)_1fr]">
+      <div>
+        <label htmlFor={id} className="field-label">
+          {locale === "tr" ? "Bağımlı değişken" : "Outcome (dependent variable)"}
+        </label>
+        <select id={id} className="control" value={outcome} onChange={(e) => onOutcome(Number(e.target.value))}>
+          {names.map((name, i) => (
+            <option key={i} value={i}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <fieldset>
+        <legend className="field-label">{locale === "tr" ? "Bağımsız değişkenler" : "Predictors"}</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {names.map((name, i) =>
+            i === outcome ? null : (
+              <label key={i} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--cobalt)]"
+                  checked={predictors.includes(i)}
+                  onChange={(e) => onPredictors(e.target.checked ? [...predictors, i].sort((a, b) => a - b) : predictors.filter((k) => k !== i))}
+                />
+                {name}
+              </label>
+            ),
+          )}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+/** Deterministic pseudo-random numbers for example data (same on server and client). */
+export function seeded(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Standard normal draw from two uniforms (Box-Muller). */
+export function gauss(rand: () => number): number {
+  const u = Math.max(rand(), 1e-12);
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rand());
+}
+
+/** Outcome and predictor columns of a pasted table, falling back to sensible defaults. */
+export function resolveVariables(
+  table: { columns: number[][]; headers: string[] },
+  outcomeChoice: number,
+  predictorChoice: number[] | null,
+  fallbackName: (j: number) => string,
+): { names: string[]; outcome: number; predictors: number[] } {
+  const k = table.columns.length;
+  const names = table.columns.map((_, j) => table.headers[j]?.trim() || fallbackName(j + 1));
+  const outcome = Math.min(outcomeChoice, Math.max(0, k - 1));
+  const predictors = (predictorChoice ?? names.map((_, j) => j)).filter((j) => j < k && j !== outcome);
+  return { names, outcome, predictors };
+}
+
+/** "a, b ve c" / "a, b and c" for sentence fragments. */
+export function joinApaList(items: ApaText[], locale: Locale): ApaText {
+  return joinWith(items, ", ", locale === "tr" ? " ve " : " and ");
 }
