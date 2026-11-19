@@ -13,20 +13,15 @@ export interface ToolProps {
 
 function Skeleton() {
   return (
-    <div
-      className="grid min-h-[22rem] gap-6 rounded-lg border border-line bg-surface p-5 lg:grid-cols-2"
-      aria-hidden="true"
-    >
-      <div className="space-y-3">
-        <div className="h-4 w-32 rounded bg-sunken" />
-        <div className="h-28 rounded bg-sunken" />
-        <div className="h-4 w-24 rounded bg-sunken" />
-        <div className="h-10 rounded bg-sunken" />
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-5" aria-hidden="true">
+      <div className="flex justify-end gap-2">
+        <div className="h-8 w-28 rounded bg-sunken" />
+        <div className="h-8 w-24 rounded bg-sunken" />
       </div>
-      <div className="space-y-3">
-        <div className="h-4 w-40 rounded bg-sunken" />
-        <div className="h-40 rounded bg-sunken" />
-      </div>
+      <div className="h-4 w-32 rounded bg-sunken" />
+      <div className="h-36 rounded bg-sunken" />
+      <div className="h-4 w-48 rounded bg-sunken" />
+      <div className="h-9 w-64 rounded bg-sunken" />
     </div>
   );
 }
@@ -57,6 +52,19 @@ const components: Record<string, ComponentType<ToolProps>> = {
   "linear-regression": load(() => import("./stats/LinearRegression")),
   "multiple-regression": load(() => import("./stats/MultipleRegression")),
   "logistic-regression": load(() => import("./stats/LogisticRegression")),
+  "cronbach-alpha": load(() => import("./stats/CronbachAlpha")),
+  "cohen-kappa": load(() => import("./stats/CohenKappa")),
+  "sample-size": load(() => import("./stats/SampleSize")),
+  "power-analysis": load(() => import("./stats/PowerAnalysis")),
+  "effect-size": load(() => import("./stats/EffectSize")),
+  "confidence-interval": load(() => import("./stats/ConfidenceInterval")),
+  "distribution-calculator": load(() => import("./stats/DistributionCalculator")),
+  "p-value": load(() => import("./stats/PValue")),
+  "z-table": load(() => import("./stats/Tables").then((m) => ({ default: m.ZTable }))),
+  "t-table": load(() => import("./stats/Tables").then((m) => ({ default: m.TTable }))),
+  "chi-square-table": load(() => import("./stats/Tables").then((m) => ({ default: m.ChiSquareTable }))),
+  "f-table": load(() => import("./stats/Tables").then((m) => ({ default: m.FTable }))),
+  "test-selector": load(() => import("./stats/TestSelector")),
 };
 
 export function hasTool(id: string): boolean {

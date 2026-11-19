@@ -49,14 +49,15 @@ Done:
 - Route tree: both root layouts (`ensureStatic = 'navigation'`), all pages, a `not-found.tsx` per locale and a bilingual `global-not-found.tsx`.
 - Site files: `sitemap.ts`, `robots.ts` (disallows Vercel previews), `manifest.ts`, `icon.svg`, `apple-icon.tsx`, `ads.txt/route.ts`.
 - Open Graph cards for all 140 pages (see notes below).
-- `typecheck`, `lint`, `test` and `build` (294 routes) are clean.
+- All 35 statistics tool UIs (`src/components/tools/stats/*`), registered in `ToolRenderer.tsx`:
+  - shared kit in `src/components/tools/kit` (fields, groups, count grid, results, clipboard, hooks);
+  - SVG charts in `src/components/charts` (frame with tooltip, table view and SVG/PNG export);
+  - APA sentence helpers in `src/lib/apa.ts`.
+- `typecheck`, `lint`, `test` (52) and `build` (294 routes) are clean; every tool page passes a browser smoke test in both languages.
 
 Next, in order:
-1. **Statistics tool UIs.**
-   - Shared input and result components, APA sentence, SVG charts.
-   - All 35 tools, registered in `src/components/tools/ToolRenderer.tsx`; call `trackToolComplete`.
-2. **PDF.** Pure ops in `src/lib/pdf` (`Uint8Array` → `Uint8Array`, tested in Node), then the 20 tool UIs.
-3. **Wrap-up.**
+1. **PDF.** Pure ops in `src/lib/pdf` (`Uint8Array` → `Uint8Array`, tested in Node), then the 20 tool UIs.
+2. **Wrap-up.**
    - Rewrite `README.md` (setup, IDs, deploy).
    - Run the verification list in `docs/PLAN.md`.
 
@@ -68,3 +69,11 @@ Next, in order:
   - Fonts are read with `readFileSync` because async file I/O stops a route handler from being prerendered.
 - **404s:** `notFound()` for an unknown slug returns status 404. The HTML is Next's recovery shell (`<html id="__next_error__">`), and the browser renders the locale's `not-found` from the Flight data in the same response. This is Next 16.4 behavior, not a bug.
 - **Local server:** stop `next start` with `pkill -f next-server`. `pkill -f "next start"` leaves the server running on the old build.
+- **Statistics tools:** each tool file holds its own TR/EN strings (`T`), sample data and APA sentence builder, and uses the kit for everything else.
+  - Report results with `useTrackResult(toolId, signature)`; pass `null` while there is no valid result or while the inputs are still the defaults.
+  - Sample data must be deterministic (use `seeded()` from `stats/shared.tsx`, never `Math.random`), because tools are server-rendered.
+  - APA numbers: `format.ts` drops the leading zero of bounded values in both languages (`p = ,021`, `r = −,42`), as the plan and the APA guide do.
+- **Charts draw only in the browser** (`ChartFrame` waits for `useIsClient`). `Math.exp`/`pow` can differ in the last bit between Node and the browser, which made SVG coordinates mismatch during hydration. Never render computed coordinates on the server.
+- **Chart colours:** series use `--series-1…6` (validated for colour-vision deficiency in both themes). Downloads always use the light palette in `charts/palette.ts`.
+- **Verifying tools:** a Playwright script that opens each tool page, clicks "Örnek veri"/"Sample data" and checks for console errors and an empty result catches most regressions; run it against `next start`, not only `next dev`.
+

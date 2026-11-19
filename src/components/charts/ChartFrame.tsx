@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { KitLabels } from "@/components/tools/kit/labels";
 import { Icon } from "@/components/ui/Icon";
 import { trackChartDownload } from "@/lib/analytics";
+import { useIsClient } from "@/lib/useStore";
 import { downloadChart } from "./export";
 
 // The frame shared by every chart: an APA figure heading, the SVG drawn at
@@ -83,6 +84,10 @@ export function ChartFrame({
   table?: TableView;
   children: (size: Size, tip: Tip) => ReactNode;
 }) {
+  // Charts draw only in the browser: Math.exp/pow can differ in the last bit
+  // between the server's and the browser's engine, which would make SVG
+  // coordinates mismatch during hydration. The frame keeps its size meanwhile.
+  const isClient = useIsClient();
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(640);
@@ -131,7 +136,7 @@ export function ChartFrame({
             className="block h-auto w-full touch-pan-y select-none"
             style={{ fontVariantNumeric: "tabular-nums" }}
           >
-            {children({ width, height }, tipApi)}
+            {isClient ? children({ width, height }, tipApi) : null}
           </svg>
           {tip ? (
             <div
