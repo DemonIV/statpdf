@@ -1,14 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
 import { trackDownload } from "@/lib/analytics";
 import { formatBytes } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
+import { toolPath } from "@/lib/i18n/routes";
 import { downloadBytes } from "@/lib/pdf/render";
 import { zipFiles } from "@/lib/pdf/zip";
 import { parsePageGroups } from "@/lib/parse";
+import { getTool } from "@/lib/tools/registry";
 import type { JobState, PdfFile, PdfFileState } from "./hooks";
 import type { PdfLabels } from "./labels";
 
@@ -513,16 +516,27 @@ export function SingleFileTool({
   pdf,
   children,
   extraBar,
+  accept = "pdf",
 }: {
   labels: PdfLabels;
   locale: Locale;
   pdf: { state: PdfFileState; open: (file: File) => Promise<void>; submitPassword: (password: string) => void; reset: () => void };
   children: (file: PdfFile) => ReactNode;
   extraBar?: (file: PdfFile) => ReactNode;
+  accept?: Accept;
 }) {
   const { state } = pdf;
   if (state.status !== "ready") {
-    return <OpeningStates state={state} onFiles={(files) => void pdf.open(files[0])} onPassword={pdf.submitPassword} onReset={pdf.reset} labels={labels} />;
+    return (
+      <OpeningStates
+        state={state}
+        onFiles={(files) => void pdf.open(files[0])}
+        onPassword={pdf.submitPassword}
+        onReset={pdf.reset}
+        labels={labels}
+        accept={accept}
+      />
+    );
   }
   const { file } = state;
   return (
@@ -532,5 +546,14 @@ export function SingleFileTool({
       </FileBar>
       {children(file)}
     </div>
+  );
+}
+
+/** A link to another tool of the site. */
+export function ToolLink({ id, locale, children }: { id: string; locale: Locale; children: ReactNode }) {
+  return (
+    <Link href={toolPath(getTool(id), locale)} className="link">
+      {children}
+    </Link>
   );
 }

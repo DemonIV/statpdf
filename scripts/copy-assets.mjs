@@ -66,6 +66,17 @@ async function main() {
     }
   }
 
+  // OCR language data, served from our own origin so that recognising a
+  // document contacts no third party. LSTM-only ("best_int") models match
+  // the engine mode the tool uses.
+  const tessdata = join(out, 'tessdata');
+  for (const lang of ['tur', 'eng']) {
+    const file = join(nm, '@tesseract.js-data', lang, '4.0.0_best_int', `${lang}.traineddata.gz`);
+    if (!(await exists(file))) continue;
+    await mkdir(tessdata, { recursive: true });
+    await cp(file, join(tessdata, `${lang}.traineddata.gz`));
+  }
+
   console.log('[copy-assets] public/vendor is ready.');
 }
 

@@ -84,8 +84,12 @@ export function errorMessage(error: unknown, labels: PdfLabels): string {
   return labels.errorGeneric;
 }
 
+/** "Tez (son).pdf" → "Tez (son)". */
+export function baseName(name: string): string {
+  return name.replace(/\.[a-z0-9]{1,5}$/i, "").trim() || "document";
+}
+
 /** "rapor.pdf" + "birlestirildi" → "rapor-birlestirildi.pdf". */
 export function outputName(source: string, suffix: string, extension: string): string {
-  const base = source.replace(/\.[a-z0-9]{1,5}$/i, "").trim() || "document";
-  return `${base}-${suffix}.${extension}`;
+  return `${baseName(source)}-${suffix}.${extension}`;
 }

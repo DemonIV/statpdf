@@ -73,6 +73,12 @@ const components: Record<string, ComponentType<ToolProps>> = {
   "delete-pages": load(() => import("./pdf/PickPages").then((m) => ({ default: m.DeletePages }))),
   "extract-pages": load(() => import("./pdf/PickPages").then((m) => ({ default: m.ExtractPages }))),
   "crop-pdf": load(() => import("./pdf/CropPdf")),
+
+  "pdf-to-image": load(() => import("./pdf/PdfToImage")),
+  "image-to-pdf": load(() => import("./pdf/ImageToPdf")),
+  "pdf-to-text": load(() => import("./pdf/PdfToText")),
+  "pdf-to-word": load(() => import("./pdf/PdfToWord")),
+  "ocr-pdf": load(() => import("./pdf/OcrPdf")),
 };
 
 export function hasTool(id: string): boolean {
