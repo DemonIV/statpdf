@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Choice } from "@/components/tools/kit/fields";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { Locale } from "@/lib/i18n/config";
-import { applyEdits, HIGHLIGHT_COLOURS, type EditItem } from "@/lib/pdf/edit";
-import { fetchFont } from "@/lib/pdf/fonts";
+import type { EditItem } from "@/lib/pdf/edit";
+import { HIGHLIGHT_COLOURS } from "@/lib/pdf/edit-style";
+import { loadTextOps } from "@/lib/pdf/lazy";
 import { readImageInfo } from "@/lib/pdf/image-info";
 import { pageSize } from "@/lib/pdf/render";
 import { ColorChoice, Slider } from "../kit/controls";
@@ -145,6 +146,22 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
     setItems((list) => list.filter((i) => i.id !== id));
     setSelectedId((s) => (s === id ? null : s));
   };
+  /** Starts or ends editing a text; a text left empty is dropped once editing moves on. */
+  const edit = (next: string | null) => {
+    if (editingId && editingId !== next) {
+      const item = items.find((i) => i.id === editingId);
+      if (item?.kind === "text" && !item.text.trim()) remove(editingId);
+    }
+    setEditingId(next);
+  };
+  /**
+   * Ends editing of `id` when it loses focus, unless editing has already
+   * moved on: clicking elsewhere with the text tool starts a new text first,
+   * and the old one's blur must not cancel it.
+   */
+  const endEdit = (id: string) => {
+    if (editingId === id) edit(null);
+  };
   const undo = () => {
     if (past.length === 0) return;
     setItems(past[past.length - 1]);
@@ -263,7 +280,11 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
     void id;
     return rest as EditItem;
   };
-  const save = () => job.start(() => applyEdits({ bytes: file.bytes, password: file.password }, items.map(toEditItem), fetchFont));
+  const save = () =>
+    job.start(async () => {
+      const { applyEdits, fetchFont } = await loadTextOps();
+      return applyEdits({ bytes: file.bytes, password: file.password }, items.map(toEditItem), fetchFont);
+    });
   const hasWhiteout = items.some((i) => i.kind === "whiteout");
 
   const toolButton = (value: Tool) => (
@@ -272,33 +293,88 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
       type="button"
       aria-pressed={tool === value}
       title={t.tools[value]}
-      className={`btn btn-sm ${tool === value ? "btn-primary" : "btn-quiet"}`}
+      className={`btn btn-sm max-sm:px-2 ${tool === value ? "btn-primary" : "btn-quiet"}`}
       onClick={() => {
         setTool(value);
-        setEditingId(null);
+        edit(null);
         if (value !== "select") setSelectedId(null);
       }}
     >
       <Icon name={ICONS[value]} size={16} />
-      <span className="hidden sm:inline">{t.tools[value]}</span>
+      <span className="sr-only sm:not-sr-only">{t.tools[value]}</span>
     </button>
   );
 
   const showTextControls = tool === "text" || selectedText !== null;
   const textStyle = selectedText ?? styles.text;
 
+  const options = (
+    <>
+      {showTextControls ? (
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          <Choice
+            legend={t.font}
+            value={textStyle.family}
+            onChange={(family) => setTextStyle({ family })}
+            options={[
+              { value: "sans", label: t.sans },
+              { value: "serif", label: t.serif },
+              { value: "hand", label: t.hand },
+            ]}
+          />
+          <label className="flex items-center gap-2 pb-2 text-sm">
+            <input type="checkbox" className="size-4 accent-[var(--cobalt)]" checked={textStyle.bold} disabled={textStyle.family === "hand"} onChange={(e) => setTextStyle({ bold: e.target.checked })} />
+            {t.bold}
+          </label>
+          <label className="text-sm">
+            <span className="field-label">{t.size}</span>
+            <select className="control w-24" value={textStyle.size} onChange={(e) => setTextStyle({ size: Number(e.target.value) })}>
+              {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48].map((s) => (
+                <option key={s} value={s}>
+                  {s} pt
+                </option>
+              ))}
+            </select>
+          </label>
+          <ColorChoice legend={t.colour} value={textStyle.color} onChange={(color) => setTextStyle({ color })} colors={TEXT_COLOURS} names={t.colourNames} customLabel={t.custom} />
+        </div>
+      ) : null}
+      {tool === "ink" ? (
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <ColorChoice legend={t.colour} value={styles.ink.color} onChange={(color) => setStyles((s) => ({ ...s, ink: { ...s.ink, color } }))} colors={TEXT_COLOURS} names={t.colourNames} customLabel={t.custom} />
+          <div className="w-48">
+            <Slider label={t.width} value={styles.ink.width} onChange={(width) => setStyles((s) => ({ ...s, ink: { ...s.ink, width } }))} min={1} max={12} step={0.5} format={(v) => `${v} pt`} />
+          </div>
+        </div>
+      ) : null}
+      {tool === "rect" ? (
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+          <ColorChoice legend={t.colour} value={styles.rect.stroke} onChange={(stroke) => setStyles((s) => ({ ...s, rect: { ...s.rect, stroke } }))} colors={TEXT_COLOURS} names={t.colourNames} customLabel={t.custom} />
+          <div className="w-48">
+            <Slider label={t.width} value={styles.rect.width} onChange={(width) => setStyles((s) => ({ ...s, rect: { ...s.rect, width } }))} min={0.5} max={8} step={0.5} format={(v) => `${v} pt`} />
+          </div>
+        </div>
+      ) : null}
+      {tool === "highlight" ? (
+        <ColorChoice legend={t.colour} value={styles.highlight.color} onChange={(color) => setStyles((s) => ({ ...s, highlight: { color } }))} colors={HIGHLIGHT_COLOURS} names={t.highlightNames} customLabel={t.custom} />
+      ) : null}
+      <p className="text-sm text-ink-3">{mode === "sign" && tool === "select" && !signature ? t.signHint : t.hints[tool]}</p>
+      {problem ? <p className="text-sm text-danger">{problem}</p> : null}
+    </>
+  );
+
   return (
     <>
       <style>{FONT_FACES}</style>
       <div className="rounded-lg border border-line bg-surface">
-        <div className="sticky top-0 z-20 space-y-3 rounded-t-lg border-b border-line bg-surface/95 p-3 backdrop-blur sm:p-4">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="sticky top-0 z-20 space-y-3 rounded-t-lg border-b border-line bg-surface/95 p-2 backdrop-blur sm:p-4">
+          <div className="flex items-center gap-1 overflow-x-auto sm:flex-wrap sm:gap-1.5 sm:overflow-visible [&>*]:shrink-0">
             {tools.map(toolButton)}
             <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />
             {mode === "edit" ? (
-              <button type="button" className="btn btn-quiet btn-sm" onClick={() => picker.current?.click()}>
+              <button type="button" className="btn btn-quiet btn-sm max-sm:px-2" title={t.image} onClick={() => picker.current?.click()}>
                 <Icon name="image" size={16} />
-                {t.image}
+                <span className="sr-only sm:not-sr-only">{t.image}</span>
               </button>
             ) : (
               <>
@@ -323,70 +399,21 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
               e.target.value = "";
             }} />
             <span className="flex-1" />
-            <button type="button" className="btn btn-ghost btn-sm" disabled={past.length === 0} onClick={undo} title={t.undo}>
+            <button type="button" className="btn btn-ghost btn-sm max-sm:px-2" disabled={past.length === 0} onClick={undo} title={t.undo}>
               <Icon name="undo" size={16} />
-              <span className="hidden sm:inline">{t.undo}</span>
+              <span className="sr-only sm:not-sr-only">{t.undo}</span>
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" disabled={!selectedId} onClick={deleteSelected} title={t.remove}>
+            <button type="button" className="btn btn-ghost btn-sm max-sm:px-2" disabled={!selectedId} onClick={deleteSelected} title={t.remove}>
               <Icon name="trash" size={16} />
-              <span className="hidden sm:inline">{t.remove}</span>
+              <span className="sr-only sm:not-sr-only">{t.remove}</span>
             </button>
           </div>
 
-          {/* A steady height, so switching tools does not shift the pages. */}
-          <div className="min-h-[4.25rem] space-y-3">
-          {showTextControls ? (
-            <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-              <Choice
-                legend={t.font}
-                value={textStyle.family}
-                onChange={(family) => setTextStyle({ family })}
-                options={[
-                  { value: "sans", label: t.sans },
-                  { value: "serif", label: t.serif },
-                  { value: "hand", label: t.hand },
-                ]}
-              />
-              <label className="flex items-center gap-2 pb-2 text-sm">
-                <input type="checkbox" className="size-4 accent-[var(--cobalt)]" checked={textStyle.bold} disabled={textStyle.family === "hand"} onChange={(e) => setTextStyle({ bold: e.target.checked })} />
-                {t.bold}
-              </label>
-              <label className="text-sm">
-                <span className="field-label">{t.size}</span>
-                <select className="control w-24" value={textStyle.size} onChange={(e) => setTextStyle({ size: Number(e.target.value) })}>
-                  {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48].map((s) => (
-                    <option key={s} value={s}>
-                      {s} pt
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <ColorChoice legend={t.colour} value={textStyle.color} onChange={(color) => setTextStyle({ color })} colors={TEXT_COLOURS} names={t.colourNames} customLabel={t.custom} />
-            </div>
-          ) : null}
-          {tool === "ink" ? (
-            <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-              <ColorChoice legend={t.colour} value={styles.ink.color} onChange={(color) => setStyles((s) => ({ ...s, ink: { ...s.ink, color } }))} colors={TEXT_COLOURS} names={t.colourNames} customLabel={t.custom} />
-              <div className="w-48">
-                <Slider label={t.width} value={styles.ink.width} onChange={(width) => setStyles((s) => ({ ...s, ink: { ...s.ink, width } }))} min={1} max={12} step={0.5} format={(v) => `${v} pt`} />
-              </div>
-            </div>
-          ) : null}
-          {tool === "rect" ? (
-            <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-              <ColorChoice legend={t.colour} value={styles.rect.stroke} onChange={(stroke) => setStyles((s) => ({ ...s, rect: { ...s.rect, stroke } }))} colors={TEXT_COLOURS} names={t.colourNames} customLabel={t.custom} />
-              <div className="w-48">
-                <Slider label={t.width} value={styles.rect.width} onChange={(width) => setStyles((s) => ({ ...s, rect: { ...s.rect, width } }))} min={0.5} max={8} step={0.5} format={(v) => `${v} pt`} />
-              </div>
-            </div>
-          ) : null}
-          {tool === "highlight" ? (
-            <ColorChoice legend={t.colour} value={styles.highlight.color} onChange={(color) => setStyles((s) => ({ ...s, highlight: { color } }))} colors={HIGHLIGHT_COLOURS} names={t.highlightNames} customLabel={t.custom} />
-          ) : null}
-          <p className="text-sm text-ink-3">{mode === "sign" && tool === "select" && !signature ? t.signHint : t.hints[tool]}</p>
-          </div>
-          {problem ? <p className="text-sm text-danger">{problem}</p> : null}
+          {/* Desktop: the options stay in view with the tools, at a steady height so pages do not shift. */}
+          <div className="hidden min-h-[4.25rem] space-y-3 sm:block">{options}</div>
         </div>
+        {/* Phones: only the row of tools stays pinned; a pinned options panel would cover half the screen. */}
+        <div className="space-y-3 border-b border-line p-3 sm:hidden">{options}</div>
 
         <div className="space-y-6 bg-sunken p-3 sm:p-6">
           {Array.from({ length: file.pageCount }, (_, index) => (
@@ -403,7 +430,8 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
               labels={labels}
               newId={newId}
               onSelect={setSelectedId}
-              onEdit={setEditingId}
+              onEdit={edit}
+              onEndEdit={endEdit}
               onBegin={begin}
               onChange={change}
               onRemove={remove}

@@ -2,7 +2,10 @@ import { BlendMode, LineCapStyle, LineJoinStyle, rgb, setLineJoin, type PDFImage
 import { drawInFrame, hexColor, itemMatrix, loadPdf, pageView, savePdf } from "./core";
 import { baselineOffset, FontSet, fontFile, type FontFamily, type FontLoader } from "./fonts";
 import { readImageInfo } from "./images";
+import { LINE_HEIGHT } from "./edit-style";
 import type { SourceFile } from "./pages";
+
+export { HIGHLIGHT_COLOURS, LINE_HEIGHT } from "./edit-style";
 
 // Items added in the editor and the signer, written onto the pages. All
 // positions are view coordinates in points (origin at the top left of the
@@ -65,15 +68,6 @@ export interface ImageItem extends Boxed {
 }
 
 export type EditItem = TextItem | RectItem | HighlightItem | WhiteoutItem | InkItem | ImageItem;
-
-/** Line height used by the editor's text boxes, as a multiple of the font size. */
-export const LINE_HEIGHT = 1.2;
-/**
- * Highlights multiply with the page, as a highlighter pen does: white turns
- * the pen's colour and text stays dark, with no transparency needed. The
- * editor previews them with `mix-blend-mode: multiply`, which matches.
- */
-export const HIGHLIGHT_COLOURS = ["#ffe45c", "#a7f3a0", "#ffb3d9", "#9fd8ff"] as const;
 
 const colour = (hex: string) => {
   const { r, g, b } = hexColor(hex);

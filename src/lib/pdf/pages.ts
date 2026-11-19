@@ -1,5 +1,6 @@
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFPage, PDFPageLeaf, PDFRef, degrees } from "@cantoo/pdf-lib";
 import { copyPages, infoDict, loadPdf, normalizeRotation, pageView, savePdf, viewRectToUser, type LoadOptions } from "./core";
+import { MIN_CROP, splitGroups, type Margins, type SplitMode } from "./plans";
 
 // Page-level operations. Content is never re-encoded: pages are moved,
 // copied or re-boxed, so text stays selectable and images keep their
@@ -10,6 +11,8 @@ export interface SourceFile extends LoadOptions {
 }
 
 export type Progress = (done: number, total: number) => void;
+
+export { MIN_CROP, splitGroups, type Margins, type SplitMode } from "./plans";
 
 const name = (value: string) => PDFName.of(value);
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -25,28 +28,6 @@ export async function mergePdfs(files: SourceFile[], onProgress?: Progress): Pro
     await tick();
   }
   return savePdf(out);
-}
-
-export type SplitMode =
-  /** Groups as parsed from "1-3, 4-10": each becomes one file. */
-  | { kind: "ranges"; groups: number[][] }
-  | { kind: "every"; size: number }
-  | { kind: "single" };
-
-export function splitGroups(mode: SplitMode, pageCount: number): number[][] {
-  const all = Array.from({ length: pageCount }, (_, i) => i);
-  switch (mode.kind) {
-    case "ranges":
-      return mode.groups.filter((g) => g.length > 0);
-    case "single":
-      return all.map((i) => [i]);
-    case "every": {
-      const size = Math.max(1, Math.floor(mode.size));
-      const groups: number[][] = [];
-      for (let i = 0; i < pageCount; i += size) groups.push(all.slice(i, i + size));
-      return groups;
-    }
-  }
 }
 
 export interface SplitPart {
@@ -221,16 +202,6 @@ function removeFormFieldsOutside(doc: PDFDocument): void {
   }
   form.set(name("Fields"), doc.context.obj(keptFields));
 }
-
-export interface Margins {
-  top: number;
-  right: number;
-  bottom: number;
-  left: number;
-}
-
-/** The smallest visible area a crop may leave, in points (about 1 cm). */
-export const MIN_CROP = 28;
 
 /**
  * Crops the given pages by margins measured as the user sees the page (in

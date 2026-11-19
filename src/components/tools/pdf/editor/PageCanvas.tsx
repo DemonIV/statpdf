@@ -23,6 +23,8 @@ export interface PageCanvasProps {
   newId: () => string;
   onSelect: (id: string | null) => void;
   onEdit: (id: string | null) => void;
+  /** A text lost focus. */
+  onEndEdit: (id: string) => void;
   /** Called once before a change, so it can be undone. */
   onBegin: () => void;
   onChange: (item: Item) => void;
@@ -317,11 +319,7 @@ export function PageCanvas(props: PageCanvasProps) {
                     }
                   }}
                   onInput={(event) => props.onChange({ ...item, text: (event.currentTarget.innerText ?? "").replace(/\n$/, "") })}
-                  onBlur={(event) => {
-                    const text = (event.currentTarget.innerText ?? "").replace(/\n$/, "");
-                    props.onEdit(null);
-                    if (!text.trim()) props.onRemove(item.id);
-                  }}
+                  onBlur={() => props.onEndEdit(item.id)}
                   onKeyDown={(event) => {
                     if (event.key === "Escape") event.currentTarget.blur();
                   }}

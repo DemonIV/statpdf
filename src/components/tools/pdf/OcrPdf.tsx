@@ -7,10 +7,9 @@ import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
 import { trackCopy } from "@/lib/analytics";
 import { readImageInfo } from "@/lib/pdf/image-info";
-import { imagesToPdf } from "@/lib/pdf/images";
 import { createOcr, type OcrEngine, type OcrLanguage } from "@/lib/pdf/ocr";
-import { addTextLayer, type OcrPage } from "@/lib/pdf/ocr-layer";
-import { fetchFont } from "@/lib/pdf/fonts";
+import { loadOps, loadTextOps, preloadOps, preloadTextOps } from "@/lib/pdf/lazy";
+import type { OcrPage } from "@/lib/pdf/ocr-layer";
 import { MAX_CANVAS_PIXELS, pageSize, releaseCanvas, renderPage } from "@/lib/pdf/render";
 import { baseName, errorMessage, readFile, sniff, toEmbeddableImage } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
@@ -123,6 +122,7 @@ function Recognizer({
         engine.current = null;
       }
       setPhase(t.building);
+      const { addTextLayer, fetchFont } = await loadTextOps();
       const pdf = await addTextLayer({ bytes: file.bytes, password: file.password }, pages, fetchFont);
       progress(1, 1);
       return { text: texts.map((text, i) => (total > 1 ? `--- ${labels.page(i + 1)} ---\n\n${text}` : text)).join("\n\n\n"), pdf };
@@ -216,13 +216,14 @@ function Recognizer({
 
 export default function OcrPdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   const [photo, setPhoto] = useState<{ name: string; pixels: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
   // A photo is placed on a page of its own size first, then read like a scan.
   const open = async (file: File) => {
     setProblem(null);
+    preloadTextOps();
     const bytes = await readFile(file);
     const kind = sniff(bytes);
     if (kind === "pdf" || !kind) {
@@ -232,6 +233,7 @@ export default function OcrPdf({ locale }: ToolProps) {
     try {
       const image = await toEmbeddableImage(bytes, kind);
       const info = readImageInfo(image);
+      const { imagesToPdf } = await loadOps();
       const page = await imagesToPdf([image], { page: "fit", orientation: "auto", margin: 0 });
       setPhoto({ name: file.name, pixels: info ? (info.orientation >= 5 ? info.height : info.width) : 2000 });
       // Keeps the photo's own name in the file bar; the contents are now a PDF.

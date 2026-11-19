@@ -1,7 +1,10 @@
 import { rgb, type PDFImage, type PDFPage } from "@cantoo/pdf-lib";
 import { drawInFrame, hexColor, itemMatrix, loadPdf, pageView, savePdf } from "./core";
 import { FontSet, type FontLoader, type FontName } from "./fonts";
+import { pageNumberText, type NumberFormat } from "./numbering";
 import type { SourceFile } from "./pages";
+
+export { pageNumberText, toRoman, type NumberFormat, type NumberStyle } from "./numbering";
 
 // Content added on top of every page: watermarks and page numbers. Both
 // are placed in view coordinates, so they sit the same way on portrait,
@@ -95,8 +98,6 @@ export async function addWatermark(file: SourceFile, options: WatermarkOptions):
 
 // ── Page numbers ─────────────────────────────────────────────────────────
 
-export type NumberFormat = "n" | "n-of-total" | "page-n" | "page-n-of-total";
-
 export interface PageNumberOptions {
   vertical: "top" | "bottom";
   horizontal: "left" | "center" | "right";
@@ -116,39 +117,6 @@ export interface PageNumberOptions {
   fonts: FontLoader;
   /** The total to print instead of the counted one (for previews of a single page). */
   total?: number;
-}
-
-const ROMAN: [number, string][] = [
-  [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"],
-  [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"],
-];
-
-/** Lower-case Roman numerals, as used for a thesis's front matter. Falls back to digits outside 1…3999. */
-export function toRoman(n: number): string {
-  if (!Number.isInteger(n) || n < 1 || n > 3999) return String(n);
-  let rest = n;
-  let out = "";
-  for (const [value, symbol] of ROMAN) {
-    while (rest >= value) {
-      out += symbol;
-      rest -= value;
-    }
-  }
-  return out;
-}
-
-export function pageNumberText(n: number, total: number, options: Pick<PageNumberOptions, "format" | "label" | "numerals">): string {
-  const show = (v: number) => (options.numerals === "roman" ? toRoman(v) : String(v));
-  switch (options.format) {
-    case "n":
-      return show(n);
-    case "n-of-total":
-      return `${show(n)} / ${show(total)}`;
-    case "page-n":
-      return `${options.label} ${show(n)}`;
-    case "page-n-of-total":
-      return `${options.label} ${show(n)} / ${show(total)}`;
-  }
 }
 
 export async function addPageNumbers(file: SourceFile, options: PageNumberOptions): Promise<Uint8Array> {

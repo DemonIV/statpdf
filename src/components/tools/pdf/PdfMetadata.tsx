@@ -5,7 +5,8 @@ import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { TextField } from "@/components/tools/kit/fields";
 import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
-import { clearMetadata, readMetadata, writeMetadata, type EditableMetadata, type MetadataReport } from "@/lib/pdf/meta";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
+import type { EditableMetadata, MetadataReport } from "@/lib/pdf/meta";
 import { errorMessage, outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
 import { pdfLabels, type PdfLabels } from "./kit/labels";
@@ -65,7 +66,9 @@ function Editor({ file, labels, locale, onReset }: { file: PdfFile; labels: PdfL
 
   useEffect(() => {
     let live = true;
-    readMetadata({ bytes: file.bytes, password: file.password }).then(
+    loadOps()
+      .then(({ readMetadata }) => readMetadata({ bytes: file.bytes, password: file.password }))
+      .then(
       (r) => {
         if (!live) return;
         setReport(r);
@@ -138,11 +141,11 @@ function Editor({ file, labels, locale, onReset }: { file: PdfFile; labels: PdfL
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="btn btn-primary" disabled={job.busy} onClick={() => void job.start(async () => ({ bytes: await writeMetadata(source, values), cleared: false }))}>
+          <button type="button" className="btn btn-primary" disabled={job.busy} onClick={() => void job.start(async () => ({ bytes: await (await loadOps()).writeMetadata(source, values), cleared: false }))}>
             <Icon name="check" size={18} />
             {t.save}
           </button>
-          <button type="button" className="btn btn-quiet" disabled={job.busy} onClick={() => void job.start(async () => ({ bytes: await clearMetadata(source), cleared: true }))}>
+          <button type="button" className="btn btn-quiet" disabled={job.busy} onClick={() => void job.start(async () => ({ bytes: await (await loadOps()).clearMetadata(source), cleared: true }))}>
             <Icon name="eraser" size={18} />
             {t.clear}
           </button>
@@ -172,7 +175,7 @@ function Editor({ file, labels, locale, onReset }: { file: PdfFile; labels: PdfL
 
 export default function PdfMetadata({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Editor key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Icon } from "@/components/ui/Icon";
-import { protectPdf } from "@/lib/pdf/security";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
 import { pdfLabels, type PdfLabels } from "./kit/labels";
@@ -113,7 +113,7 @@ function Protector({ file, labels, locale, onReset }: { file: PdfFile; labels: P
   );
 
   const run = () =>
-    job.start(() => protectPdf(file.bytes, { userPassword: password, allowPrinting, allowCopying, allowModifying }, { password: file.password }));
+    job.start(async () => (await loadOps()).protectPdf(file.bytes, { userPassword: password, allowPrinting, allowCopying, allowModifying }, { password: file.password }));
 
   return (
     <>
@@ -151,7 +151,7 @@ function Protector({ file, labels, locale, onReset }: { file: PdfFile; labels: P
 
 export default function ProtectPdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Protector key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

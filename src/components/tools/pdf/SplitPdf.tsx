@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Choice, NumberField } from "@/components/tools/kit/fields";
-import { splitGroups, splitPdf, type SplitMode } from "@/lib/pdf/pages";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
+import { splitGroups, type SplitMode } from "@/lib/pdf/plans";
 import { formatPageRanges, parsePageGroups } from "@/lib/parse";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
@@ -65,6 +66,7 @@ function Splitter({ file, labels, locale, onReset }: { file: PdfFile; labels: Pd
   const run = () =>
     mode &&
     job.start(async (progress) => {
+      const { splitPdf } = await loadOps();
       const parts = await splitPdf({ bytes: file.bytes, password: file.password }, mode, progress);
       return parts.map((part) => {
         const label = part.pages.length === 1 ? `${t.page}-${part.pages[0] + 1}` : formatPageRanges(part.pages);
@@ -123,7 +125,7 @@ function Splitter({ file, labels, locale, onReset }: { file: PdfFile; labels: Pd
 
 export default function SplitPdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Splitter key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

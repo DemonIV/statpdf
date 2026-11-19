@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEv
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Choice } from "@/components/tools/kit/fields";
 import { Icon } from "@/components/ui/Icon";
-import { mmToPt, ptToMm } from "@/lib/pdf/core";
-import { cropPdf, MIN_CROP, type Margins } from "@/lib/pdf/pages";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
+import { MIN_CROP, type Margins } from "@/lib/pdf/plans";
+import { mmToPt, ptToMm } from "@/lib/pdf/units";
 import { pageSize, releaseCanvas, renderPage, type PageSize } from "@/lib/pdf/render";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
@@ -197,7 +198,7 @@ function Cropper({ file, labels, locale, onReset }: { file: PdfFile; labels: Pdf
   );
 
   const run = () =>
-    job.start(() => cropPdf({ bytes: file.bytes, password: file.password }, margins, scope === "current" ? [index] : undefined));
+    job.start(async () => (await loadOps()).cropPdf({ bytes: file.bytes, password: file.password }, margins, scope === "current" ? [index] : undefined));
 
   return (
     <>
@@ -313,7 +314,7 @@ function Cropper({ file, labels, locale, onReset }: { file: PdfFile; labels: Pdf
 
 export default function CropPdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Cropper key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

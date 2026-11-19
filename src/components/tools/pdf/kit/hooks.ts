@@ -54,8 +54,8 @@ export async function openPdfFile(name: string, size: number, bytes: Uint8Array,
   };
 }
 
-/** One PDF at a time, as single-file tools need. */
-export function usePdfFile(labels: PdfLabels) {
+/** One PDF at a time, as single-file tools need. `preload` starts loading the editing code as soon as a file is chosen. */
+export function usePdfFile(labels: PdfLabels, preload?: () => void) {
   const [state, setState] = useState<PdfFileState>({ status: "empty" });
   const current = useRef<PdfFile | null>(null);
   const pending = useRef<Pending | null>(null);
@@ -95,6 +95,7 @@ export function usePdfFile(labels: PdfLabels) {
 
   const open = useCallback(
     async (file: File) => {
+      preload?.();
       setState({ status: "opening", name: file.name });
       let bytes: Uint8Array;
       try {
@@ -109,7 +110,7 @@ export function usePdfFile(labels: PdfLabels) {
       }
       await load({ name: file.name, size: file.size, bytes });
     },
-    [labels, load],
+    [labels, load, preload],
   );
 
   const submitPassword = useCallback(

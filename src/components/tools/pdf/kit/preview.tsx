@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { arrangePages } from "@/lib/pdf/pages";
+import { loadOps } from "@/lib/pdf/lazy";
 import { openPdf, thumbnailUrl } from "@/lib/pdf/render";
 import type { PdfFile } from "./hooks";
 
@@ -33,7 +33,10 @@ export function useLivePreview(
       setBusy(true);
       try {
         if (!single.current || single.current.index !== pageIndex) {
-          single.current = { index: pageIndex, bytes: arrangePages({ bytes: file.bytes, password: file.password }, [{ source: pageIndex }]) };
+          single.current = {
+            index: pageIndex,
+            bytes: loadOps().then((ops) => ops.arrangePages({ bytes: file.bytes, password: file.password }, [{ source: pageIndex }])),
+          };
         }
         const bytes = await latest.current(await single.current.bytes);
         if (!live) return;

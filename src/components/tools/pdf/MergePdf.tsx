@@ -6,7 +6,7 @@ import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
 import { formatBytes } from "@/lib/format";
 import { PdfError } from "@/lib/pdf/errors";
-import { mergePdfs } from "@/lib/pdf/pages";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
 import { openPdf, thumbnailUrl } from "@/lib/pdf/render";
 import { errorMessage, outputName, readFile, sniff } from "./kit/files";
 import { useJob } from "./kit/hooks";
@@ -83,6 +83,7 @@ export default function MergePdf({ locale }: ToolProps) {
   };
 
   const add = async (files: File[]) => {
+    preloadOps();
     job.reset();
     const fresh: Entry[] = files.map((file) => ({ id: `f${(counter.current += 1)}`, name: file.name, size: file.size, bytes: null, state: "checking" }));
     setEntries((list) => [...list, ...fresh]);
@@ -110,6 +111,7 @@ export default function MergePdf({ locale }: ToolProps) {
 
   const merge = () =>
     job.start(async (progress) => {
+      const { mergePdfs } = await loadOps();
       const bytes = await mergePdfs(
         ready.map((e) => ({ bytes: e.bytes!, password: e.password })),
         progress,

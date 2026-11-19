@@ -40,7 +40,7 @@ Code, comments and commit messages are in English.
 - **Design tokens:** defined in `src/app/globals.css`. Use the component classes there (`.shell`, `.btn`, `.control`, `.apa-table`, `.prose`, `.toc-row`, …).
 - **Number formatting:** use `src/lib/format.ts`. Turkish uses a decimal comma and "%x"; English uses APA ".021".
 
-## Status (2026-11-18)
+## Status (2026-11-19)
 
 Done:
 - Scaffold.
@@ -57,13 +57,17 @@ Done:
   - shared kit in `src/components/tools/kit` (fields, groups, count grid, results, clipboard, hooks);
   - SVG charts in `src/components/charts` (frame with tooltip, table view and SVG/PNG export);
   - APA sentence helpers in `src/lib/apa.ts`.
-- `typecheck`, `lint`, `test` (52) and `build` (294 routes) are clean; every tool page passes a browser smoke test in both languages.
+- PDF operations in `src/lib/pdf` with tests: load/save, pages, stamps, metadata, images, edits, lossless compression, security, OCR text layer, text and DOCX rebuilding, ZIP.
+- All 20 PDF tool UIs (`src/components/tools/pdf/*`), registered in `ToolRenderer.tsx`:
+  - shared kit in `pdf/kit` (labels, file sniffing, hooks, drop zone, password form, page grids, sortable list, controls, live preview, result panel);
+  - the editor and signer in `pdf/editor`.
+- `typecheck`, `lint`, `test` (144) and `build` (294 routes) are clean.
+- Every statistics tool passes the sample-data smoke test, and every PDF tool passes an end-to-end run (upload → action → download) in both languages, on desktop and on an emulated phone, against `next start`.
 
-Next, in order:
-1. **PDF.** Pure ops in `src/lib/pdf` (`Uint8Array` → `Uint8Array`, tested in Node), then the 20 tool UIs.
-2. **Wrap-up.**
-   - Rewrite `README.md` (setup, IDs, deploy).
-   - Run the verification list in `docs/PLAN.md`.
+Next:
+- **Wrap-up.**
+  - Rewrite `README.md` (setup, IDs, deploy).
+  - Run the verification list in `docs/PLAN.md`.
 
 ## Notes
 
@@ -79,5 +83,16 @@ Next, in order:
   - APA numbers: `format.ts` drops the leading zero of bounded values in both languages (`p = ,021`, `r = −,42`), as the plan and the APA guide do.
 - **Charts draw only in the browser** (`ChartFrame` waits for `useIsClient`). `Math.exp`/`pow` can differ in the last bit between Node and the browser, which made SVG coordinates mismatch during hydration. Never render computed coordinates on the server.
 - **Chart colours:** series use `--series-1…6` (validated for colour-vision deficiency in both themes). Downloads always use the light palette in `charts/palette.ts`.
-- **Verifying tools:** a Playwright script that opens each tool page, clicks "Örnek veri"/"Sample data" and checks for console errors and an empty result catches most regressions; run it against `next start`, not only `next dev`.
+- **PDF tools:** each tool file holds its own TR/EN strings (`T`); shared strings are in `pdf/kit/labels.ts`.
+  - Tool screens never import pdf-lib code directly. They call `loadOps()` or `loadTextOps()` from `src/lib/pdf/lazy.ts` when processing, and pass `preloadOps`/`preloadTextOps` to `usePdfFile` so the libraries load once a file is chosen. This keeps a PDF tool page as light as a statistics page.
+  - Helpers needed while rendering live in dependency-free modules: `units`, `plans`, `numbering`, `edit-style`, `image-info`, `errors`, `text`. Keep them free of pdf-lib imports.
+  - Watermark and page number previews (`useLivePreview`) run the real operation on a one-page copy, so the preview is the output.
+  - Editor items are in page view points (top left, rotation applied). On-screen text uses the same font files and CSS line height as `applyEdits`, so text lands where it was typed.
+  - On phones the editor pins only its row of tools; a pinned options panel covered half the screen.
+  - OCR language data is self-hosted (`public/vendor/tessdata`, from `@tesseract.js-data/*`); no request leaves the site. The sandbox blocks jsDelivr, so do not rely on it in tests.
+- **pdf.js 6:** close a document through its loading task (`task.destroy()`); `PDFDocumentProxy.destroy` is gone. `fontExtraProperties: true` exposes font names, which carry "Bold"/"Italic".
+- **Verifying tools:**
+  - Statistics: a Playwright script that opens each tool page, clicks "Örnek veri"/"Sample data" and checks for console errors and an empty result catches most regressions.
+  - PDF: upload a sample, run the main action, wait for the result panel and check the download. Next's route announcer has `role="alert"`, so exclude `#__next-route-announcer__` when looking for error notices.
+  - Run both against `next start`, not only `next dev`.
 

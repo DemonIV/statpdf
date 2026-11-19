@@ -381,14 +381,7 @@ export function viewRectToUser(view: PageView, rect: Box): Box {
 
 // ── Units and colours ────────────────────────────────────────────────────
 
-export const MM = 72 / 25.4;
-export const mmToPt = (mm: number) => mm * MM;
-export const ptToMm = (pt: number) => pt / MM;
-
-export const PAPER = {
-  a4: { width: 595.28, height: 841.89 },
-  letter: { width: 612, height: 792 },
-} as const;
+export { MM, mmToPt, ptToMm, PAPER } from "./units";
 
 /** "#rrggbb" (or "#rgb") → components in 0…1. */
 export function hexColor(hex: string): { r: number; g: number; b: number } {

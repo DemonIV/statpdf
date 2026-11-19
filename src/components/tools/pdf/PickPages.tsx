@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Notice } from "@/components/tools/kit/results";
-import { arrangePages } from "@/lib/pdf/pages";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
 import { formatPageRanges, parsePageRanges } from "@/lib/parse";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
@@ -78,7 +78,7 @@ function Picker({ mode, file, labels, locale, onReset }: { mode: Mode; file: Pdf
       : order.map((source) => ({ source }));
   const valid = typed !== null && order.length > 0 && plan.length > 0;
 
-  const run = () => job.start(() => arrangePages({ bytes: file.bytes, password: file.password }, plan));
+  const run = () => job.start(async () => (await loadOps()).arrangePages({ bytes: file.bytes, password: file.password }, plan));
 
   return (
     <>
@@ -126,7 +126,7 @@ function Picker({ mode, file, labels, locale, onReset }: { mode: Mode; file: Pdf
 
 function PickPages({ locale, mode }: ToolProps & { mode: Mode }) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Picker key={file.name + file.size} mode={mode} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

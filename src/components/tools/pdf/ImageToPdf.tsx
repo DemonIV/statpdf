@@ -5,7 +5,8 @@ import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Choice } from "@/components/tools/kit/fields";
 import { Notice } from "@/components/tools/kit/results";
 import { formatBytes } from "@/lib/format";
-import { imagesToPdf, type ImageLayout } from "@/lib/pdf/images";
+import type { ImageLayout } from "@/lib/pdf/images";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
 import { baseName, errorMessage, readFile, sniff, toEmbeddableImage, type FileKind } from "./kit/files";
 import { useJob } from "./kit/hooks";
 import { pdfLabels } from "./kit/labels";
@@ -80,6 +81,7 @@ export default function ImageToPdf({ locale }: ToolProps) {
   }, []);
 
   const add = async (files: File[]) => {
+    preloadOps();
     job.reset();
     const fresh = await Promise.all(
       files.map(async (file): Promise<Entry> => {
@@ -116,6 +118,7 @@ export default function ImageToPdf({ locale }: ToolProps) {
           throw new Error(labels.notImage(entry.name));
         }
       }
+      const { imagesToPdf } = await loadOps();
       return imagesToPdf(images, { page, orientation, margin: MARGINS[margin] }, progress);
     });
 

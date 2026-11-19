@@ -2,7 +2,6 @@
 
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Notice } from "@/components/tools/kit/results";
-import { buildDocx } from "@/lib/pdf/docx";
 import { pageRuns } from "@/lib/pdf/render";
 import { buildBlocks, type PageRuns } from "@/lib/pdf/text";
 import { baseName } from "./kit/files";
@@ -47,6 +46,7 @@ function Converter({ file, labels, locale, onReset }: { file: PdfFile; labels: P
       }
       const blocks = buildBlocks(pages, { dropPageNumbers: true });
       if (blocks.length === 0) return { bytes: null, headings: 0, paragraphs: 0 };
+      const { buildDocx } = await import("@/lib/pdf/docx");
       const bytes = await buildDocx(blocks, { title: baseName(file.name), language: locale === "tr" ? "tr-TR" : "en-US" });
       return { bytes, headings: blocks.filter((b) => b.kind === "heading").length, paragraphs: blocks.filter((b) => b.kind === "paragraph").length };
     });

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Icon } from "@/components/ui/Icon";
-import { arrangePages } from "@/lib/pdf/pages";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
 import { pdfLabels, type PdfLabels } from "./kit/labels";
@@ -47,8 +47,8 @@ function Organizer({ file, labels, locale, onReset }: { file: PdfFile; labels: P
   const remove = (id: string) => edit(pages.filter((p) => p.id !== id));
 
   const run = () =>
-    job.start(() =>
-      arrangePages(
+    job.start(async () =>
+      (await loadOps()).arrangePages(
         { bytes: file.bytes, password: file.password },
         pages.map((p) => ({ source: p.source, rotate: p.rotate })),
       ),
@@ -99,7 +99,7 @@ function Organizer({ file, labels, locale, onReset }: { file: PdfFile; labels: P
 
 export default function OrganizePdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Organizer key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

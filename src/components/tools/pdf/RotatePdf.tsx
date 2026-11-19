@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Icon } from "@/components/ui/Icon";
-import { arrangePages } from "@/lib/pdf/pages";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
 import { pageSize } from "@/lib/pdf/render";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
@@ -63,8 +63,8 @@ function Rotator({ file, labels, locale, onReset }: { file: PdfFile; labels: Pdf
   const changed = pages.filter((p) => ((p.rotate % 360) + 360) % 360 !== 0).length;
 
   const run = () =>
-    job.start(() =>
-      arrangePages(
+    job.start(async () =>
+      (await loadOps()).arrangePages(
         { bytes: file.bytes, password: file.password },
         pages.map((p) => ({ source: p.source, rotate: p.rotate })),
       ),
@@ -138,7 +138,7 @@ function Rotator({ file, labels, locale, onReset }: { file: PdfFile; labels: Pdf
 
 export default function RotatePdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Rotator key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

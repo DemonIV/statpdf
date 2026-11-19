@@ -6,7 +6,8 @@ import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
 import { formatBytes } from "@/lib/format";
 import { PdfError } from "@/lib/pdf/errors";
-import { describeSecurity, unlockPdf, type SecurityInfo } from "@/lib/pdf/security";
+import { loadOps } from "@/lib/pdf/lazy";
+import type { SecurityInfo } from "@/lib/pdf/security";
 import { errorMessage, outputName, readFile, sniff } from "./kit/files";
 import { useJob } from "./kit/hooks";
 import { pdfLabels } from "./kit/labels";
@@ -72,6 +73,7 @@ export default function UnlockPdf({ locale }: ToolProps) {
     try {
       const bytes = await readFile(file);
       if (sniff(bytes) !== "pdf") throw new Error(labels.notPdf(file.name));
+      const { describeSecurity } = await loadOps();
       setChosen({ name: file.name, size: file.size, bytes, info: await describeSecurity(bytes) });
     } catch (error) {
       setProblem(error instanceof Error && !(error instanceof PdfError) && error.message.includes(file.name) ? error.message : errorMessage(error, labels));
@@ -90,7 +92,7 @@ export default function UnlockPdf({ locale }: ToolProps) {
     setWrong(false);
     void job.start(async () => {
       try {
-        return await unlockPdf(chosen.bytes, password);
+        return await (await loadOps()).unlockPdf(chosen.bytes, password);
       } catch (error) {
         if (error instanceof PdfError && error.reason === "wrong-password") setWrong(true);
         throw error;

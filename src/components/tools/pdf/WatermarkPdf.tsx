@@ -4,9 +4,9 @@ import { useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Choice, TextField } from "@/components/tools/kit/fields";
 import { Notice } from "@/components/tools/kit/results";
-import { fetchFont } from "@/lib/pdf/fonts";
 import { readImageInfo } from "@/lib/pdf/image-info";
-import { addWatermark, type WatermarkOptions } from "@/lib/pdf/stamp";
+import { loadTextOps, preloadTextOps } from "@/lib/pdf/lazy";
+import type { WatermarkOptions } from "@/lib/pdf/stamp";
 import { parsePageRanges } from "@/lib/parse";
 import { ColorChoice, Slider } from "./kit/controls";
 import { errorMessage, outputName, readFile, sniff, toEmbeddableImage } from "./kit/files";
@@ -101,12 +101,12 @@ function Watermarker({ file, labels, locale, onReset }: { file: PdfFile; labels:
       : image
         ? { kind: "image", bytes: image.bytes, format: image.format, scale: scale / 100 }
         : null;
-  const options = (mark: WatermarkOptions["mark"]): WatermarkOptions => ({
+  const options = (mark: WatermarkOptions["mark"], fonts: WatermarkOptions["fonts"]): WatermarkOptions => ({
     mark,
     opacity: (100 - transparency) / 100,
     angle,
     layout,
-    fonts: fetchFont,
+    fonts,
     ...(pages ? { pages: [...new Set(pages)] } : {}),
   });
 
@@ -114,7 +114,11 @@ function Watermarker({ file, labels, locale, onReset }: { file: PdfFile; labels:
   const preview = useLivePreview(
     file,
     pages?.[0] ?? 0,
-    async (single) => (mark ? addWatermark({ bytes: single }, { ...options(mark), pages: undefined }) : single),
+    async (single) => {
+      if (!mark) return single;
+      const { addWatermark, fetchFont } = await loadTextOps();
+      return addWatermark({ bytes: single }, { ...options(mark, fetchFont), pages: undefined });
+    },
     previewKey,
   );
 
@@ -138,7 +142,12 @@ function Watermarker({ file, labels, locale, onReset }: { file: PdfFile; labels:
     }
   };
 
-  const run = () => mark && job.start(() => addWatermark({ bytes: file.bytes, password: file.password }, options(mark)));
+  const run = () =>
+    mark &&
+    job.start(async () => {
+      const { addWatermark, fetchFont } = await loadTextOps();
+      return addWatermark({ bytes: file.bytes, password: file.password }, options(mark, fetchFont));
+    });
 
   return (
     <>
@@ -220,7 +229,7 @@ function Watermarker({ file, labels, locale, onReset }: { file: PdfFile; labels:
 
 export default function WatermarkPdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadTextOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Watermarker key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

@@ -4,9 +4,8 @@ import { useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Notice } from "@/components/tools/kit/results";
 import { formatBytes } from "@/lib/format";
-import { rasterPdf, type RasterPage } from "@/lib/pdf/images";
-import { readMetadata } from "@/lib/pdf/meta";
-import { optimizePdf } from "@/lib/pdf/optimize";
+import type { RasterPage } from "@/lib/pdf/images";
+import { loadOps, preloadOps } from "@/lib/pdf/lazy";
 import { canvasToBytes, pageSize, releaseCanvas, renderPage } from "@/lib/pdf/render";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
@@ -71,6 +70,7 @@ function Compressor({ file, labels, locale, onReset }: { file: PdfFile; labels: 
 
   const run = () =>
     job.start(async (progress): Promise<Outcome> => {
+      const { optimizePdf, rasterPdf, readMetadata } = await loadOps();
       if (level === "light") {
         const result = await optimizePdf(source, progress);
         return { ...result, level };
@@ -153,7 +153,7 @@ function Compressor({ file, labels, locale, onReset }: { file: PdfFile; labels: 
 
 export default function CompressPdf({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Compressor key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}

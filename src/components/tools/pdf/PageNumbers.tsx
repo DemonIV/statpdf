@@ -3,9 +3,10 @@
 import { useState } from "react";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
 import { Choice, NumberField, SelectField } from "@/components/tools/kit/fields";
-import { mmToPt } from "@/lib/pdf/core";
-import { fetchFont } from "@/lib/pdf/fonts";
-import { addPageNumbers, pageNumberText, type NumberFormat, type PageNumberOptions } from "@/lib/pdf/stamp";
+import { loadTextOps, preloadTextOps } from "@/lib/pdf/lazy";
+import { pageNumberText, type NumberFormat } from "@/lib/pdf/numbering";
+import type { PageNumberOptions } from "@/lib/pdf/stamp";
+import { mmToPt } from "@/lib/pdf/units";
 import { outputName } from "./kit/files";
 import { useJob, usePdfFile, type PdfFile } from "./kit/hooks";
 import { pdfLabels, type PdfLabels } from "./kit/labels";
@@ -93,7 +94,7 @@ function Numberer({ file, labels, locale, onReset }: { file: PdfFile; labels: Pd
   const marginN = Number(margin.replace(",", "."));
   const valid = startN !== null && firstN !== null && sizeN >= 4 && sizeN <= 72 && marginN >= 0 && marginN <= 100;
 
-  const options = (): PageNumberOptions => ({
+  const options = (fonts: PageNumberOptions["fonts"]): PageNumberOptions => ({
     vertical,
     horizontal,
     margin: mmToPt(marginN),
@@ -105,13 +106,17 @@ function Numberer({ file, labels, locale, onReset }: { file: PdfFile; labels: Pd
     size: sizeN,
     color: "#1a1a1a",
     font: family === "serif" ? "Tinos-Regular" : "Arimo-Regular",
-    fonts: fetchFont,
+    fonts,
   });
   const total = (startN ?? 1) + (file.pageCount - (firstN ?? 1));
   const preview = useLivePreview(
     file,
     (firstN ?? 1) - 1,
-    (single) => (valid ? addPageNumbers({ bytes: single }, { ...options(), firstPage: 0, total }) : Promise.resolve(single)),
+    async (single) => {
+      if (!valid) return single;
+      const { addPageNumbers, fetchFont } = await loadTextOps();
+      return addPageNumbers({ bytes: single }, { ...options(fetchFont), firstPage: 0, total });
+    },
     JSON.stringify([vertical, horizontal, format, numerals, start, first, size, margin, family]),
   );
 
@@ -120,7 +125,11 @@ function Numberer({ file, labels, locale, onReset }: { file: PdfFile; labels: Pd
     setter(value);
   };
   const sample = (f: NumberFormat) => pageNumberText(startN ?? 1, total, { format: f, label: t.word, numerals });
-  const run = () => job.start(() => addPageNumbers({ bytes: file.bytes, password: file.password }, options()));
+  const run = () =>
+    job.start(async () => {
+      const { addPageNumbers, fetchFont } = await loadTextOps();
+      return addPageNumbers({ bytes: file.bytes, password: file.password }, options(fetchFont));
+    });
 
   return (
     <>
@@ -210,7 +219,7 @@ function Numberer({ file, labels, locale, onReset }: { file: PdfFile; labels: Pd
 
 export default function PageNumbers({ locale }: ToolProps) {
   const labels = pdfLabels(locale);
-  const pdf = usePdfFile(labels);
+  const pdf = usePdfFile(labels, preloadTextOps);
   return (
     <SingleFileTool labels={labels} locale={locale} pdf={pdf}>
       {(file) => <Numberer key={file.name + file.size} file={file} labels={labels} locale={locale} onReset={pdf.reset} />}
