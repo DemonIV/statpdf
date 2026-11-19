@@ -114,6 +114,8 @@ export interface PageNumberOptions {
   color: string;
   font: FontName;
   fonts: FontLoader;
+  /** The total to print instead of the counted one (for previews of a single page). */
+  total?: number;
 }
 
 const ROMAN: [number, string][] = [
@@ -153,7 +155,7 @@ export async function addPageNumbers(file: SourceFile, options: PageNumberOption
   const doc = await loadPdf(file.bytes, file);
   const pages = doc.getPages();
   const first = Math.max(0, Math.min(options.firstPage, pages.length - 1));
-  const total = options.start + (pages.length - first) - 1;
+  const total = options.total ?? options.start + (pages.length - first) - 1;
   const { font, metrics } = await new FontSet(doc, options.fonts).get(options.font);
   const { r, g, b } = hexColor(options.color);
   const cap = metrics.capHeight * options.size;

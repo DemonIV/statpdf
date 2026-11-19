@@ -79,6 +79,15 @@ const components: Record<string, ComponentType<ToolProps>> = {
   "pdf-to-text": load(() => import("./pdf/PdfToText")),
   "pdf-to-word": load(() => import("./pdf/PdfToWord")),
   "ocr-pdf": load(() => import("./pdf/OcrPdf")),
+
+  "edit-pdf": load(() => import("./pdf/EditPdf").then((m) => ({ default: m.EditPdf }))),
+  "sign-pdf": load(() => import("./pdf/EditPdf").then((m) => ({ default: m.SignPdf }))),
+  "watermark-pdf": load(() => import("./pdf/WatermarkPdf")),
+  "page-numbers": load(() => import("./pdf/PageNumbers")),
+  "pdf-metadata": load(() => import("./pdf/PdfMetadata")),
+  "compress-pdf": load(() => import("./pdf/CompressPdf")),
+  "protect-pdf": load(() => import("./pdf/ProtectPdf")),
+  "unlock-pdf": load(() => import("./pdf/UnlockPdf")),
 };
 
 export function hasTool(id: string): boolean {
