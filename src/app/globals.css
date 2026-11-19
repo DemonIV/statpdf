@@ -25,6 +25,15 @@
   --mark-ink: #16233b;
   --danger: #b3261e;
   --ok: #1d6f47;
+  /* Chart series, in fixed order (validated for CVD separation; see
+     src/components/charts/palette.ts) and the hairline grid. */
+  --series-1: #2747c7;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --grid: #e4e9f0;
   color-scheme: light;
 }
 
@@ -44,6 +53,13 @@
   --pdf-wash: #3a2126;
   --danger: #ff8f80;
   --ok: #6fd3a0;
+  --series-1: #6f8bf7;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #0ca30c;
+  --grid: #243250;
   color-scheme: dark;
 }
 

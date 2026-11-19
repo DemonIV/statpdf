@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { guideMetadata, guideStaticParams, GuideView } from "@/views/GuideViews";
 
+// The whole page depends on the slug, so a navigation waits for its
+// prerendered payload instead of showing a placeholder shell first.
+export const instant = false;
+
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {

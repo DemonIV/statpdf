@@ -34,7 +34,19 @@ function Skeleton() {
 const load = (loader: () => Promise<{ default: ComponentType<ToolProps> }>) =>
   dynamic(loader, { loading: Skeleton });
 
-const components: Record<string, ComponentType<ToolProps>> = {};
+const components: Record<string, ComponentType<ToolProps>> = {
+  "descriptive-statistics": load(() => import("./stats/Descriptive")),
+  "standard-deviation": load(() => import("./stats/StandardDeviation")),
+  "normality-test": load(() => import("./stats/Normality")),
+  "z-score": load(() => import("./stats/ZScore")),
+  "one-sample-t-test": load(() => import("./stats/OneSampleT")),
+  "independent-t-test": load(() => import("./stats/IndependentT")),
+  "paired-t-test": load(() => import("./stats/PairedT")),
+  "one-way-anova": load(() => import("./stats/OneWayAnova")),
+  "repeated-measures-anova": load(() => import("./stats/RepeatedAnova")),
+  "two-way-anova": load(() => import("./stats/TwoWayAnova")),
+  "proportion-test": load(() => import("./stats/ProportionTest")),
+};
 
 export function hasTool(id: string): boolean {
   return id in components;
@@ -45,6 +57,3 @@ export function ToolRenderer({ id, locale }: { id: string; locale: Locale }) {
   if (!Component) return <Skeleton />;
   return <Component locale={locale} />;
 }
-
-// Kept so `load` stays referenced until the first tool is registered.
-export const toolLoader = load;

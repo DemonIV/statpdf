@@ -1,7 +1,8 @@
 import type { Locale } from "@/lib/i18n/config";
 
-// Number formatting for results. Turkish output uses a decimal comma and a
-// leading zero; English follows APA (no leading zero for p-values).
+// Number formatting for results. Turkish output uses a decimal comma; both
+// languages follow APA 7 and drop the leading zero of values that cannot
+// exceed 1 (p, r, R², η²…): "p = ,021" / "p = .021", but "d = 0,89".
 
 const MINUS = "−";
 
@@ -35,12 +36,17 @@ export function fmtInt(value: number, locale: Locale): string {
   }).format(value);
 }
 
-/** p-value as it appears in a table cell: ".021" / "0,021" / "< .001". */
+/** Removes the leading zero APA omits for bounded statistics: "0,42" → ",42". */
+function dropLeadingZero(s: string): string {
+  return s.replace(/^(−?)0([.,])/, "$1$2");
+}
+
+/** p-value as it appears in a table cell: ".021" / ",021" / "< .001". */
 export function fmtP(p: number, locale: Locale): string {
   if (p === null || p === undefined || Number.isNaN(p)) return "—";
-  if (p < 0.001) return locale === "tr" ? "< 0,001" : "< .001";
+  if (p < 0.001) return locale === "tr" ? "< ,001" : "< .001";
   const s = Math.min(p, 1).toFixed(3);
-  return locale === "tr" ? s.replace(".", ",") : s.replace(/^0\./, ".");
+  return dropLeadingZero(locale === "tr" ? s.replace(".", ",") : s);
 }
 
 /** p-value inside a sentence: "p = .021" or "p < .001". */
@@ -49,11 +55,9 @@ export function pText(p: number, locale: Locale): string {
   return s.startsWith("<") ? `p ${s}` : `p = ${s}`;
 }
 
-/** Statistic bounded by ±1 (r, R², η²…): APA drops the leading zero in English. */
+/** Statistic bounded by ±1 (r, R², η², α…), without the leading zero. */
 export function fmtUnit(value: number, locale: Locale, digits = 3): string {
-  const s = fmt(value, locale, digits);
-  if (locale === "tr") return s;
-  return s.replace(/^(−?)0\./, "$1.");
+  return dropLeadingZero(fmt(value, locale, digits));
 }
 
 export function fmtPct(value: number, locale: Locale, digits = 1): string {

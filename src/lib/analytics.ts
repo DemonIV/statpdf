@@ -40,6 +40,15 @@ export function trackDownload(toolId: string, kind: string): void {
   track("file_download", { tool_id: toolId, file_kind: kind });
 }
 
+/** A report sentence or a results table was copied. */
+export function trackCopy(toolId: string, kind: "apa" | "table"): void {
+  track("copy_result", { tool_id: toolId, copy_kind: kind });
+}
+
+export function trackChartDownload(toolId: string, format: "svg" | "png"): void {
+  track("chart_download", { tool_id: toolId, file_kind: format });
+}
+
 // ── Consent ───────────────────────────────────────────────────────────────
 
 export const CONSENT_KEY = "statpdf-consent";
