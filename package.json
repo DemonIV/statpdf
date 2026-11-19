@@ -2,6 +2,9 @@
   "name": "statpdf",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "copy-assets": "node scripts/copy-assets.mjs",
     "postinstall": "node scripts/copy-assets.mjs",

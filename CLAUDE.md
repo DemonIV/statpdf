@@ -63,11 +63,15 @@ Done:
   - the editor and signer in `pdf/editor`.
 - `typecheck`, `lint`, `test` (144) and `build` (294 routes) are clean.
 - Every statistics tool passes the sample-data smoke test, and every PDF tool passes an end-to-end run (upload → action → download) in both languages, on desktop and on an emulated phone, against `next start`.
+- Wrap-up:
+  - `README.md` rewritten in Turkish (setup, every variable, deploy, structure, tests, limits, licences).
+  - The verification list in `docs/PLAN.md` passes, items 1–6.
+  - The site ships the licences of what it serves: `public/fonts/OFL.txt`, plus the pdf.js and tesseract licences and a tessdata notice that `copy-assets` copies.
+  - `package.json` sets `engines.node` to `>=20.9`.
 
-Next:
-- **Wrap-up.**
-  - Rewrite `README.md` (setup, IDs, deploy).
-  - Run the verification list in `docs/PLAN.md`.
+The plan is complete. Out-of-plan phases are listed at the end of `docs/PLAN.md`. Before going live:
+- set `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CONTACT_EMAIL` and the operator name and address;
+- try the editor and signer by hand in Safari and Firefox (automated runs cover Chromium only).
 
 ## Notes
 
@@ -95,4 +99,6 @@ Next:
   - Statistics: a Playwright script that opens each tool page, clicks "Örnek veri"/"Sample data" and checks for console errors and an empty result catches most regressions.
   - PDF: upload a sample, run the main action, wait for the result panel and check the download. Next's route announcer has `role="alert"`, so exclude `#__next-route-announcer__` when looking for error notices.
   - Run both against `next start`, not only `next dev`.
+  - SEO: every URL in `/sitemap.xml` should answer 200 with its own title, a description, a canonical equal to the sitemap URL, `hreflang` tr/en/x-default (x-default is the English page), valid JSON-LD and an `og:image` that answers 200.
+  - Consent: build with test IDs passed on the command line (never in `.env.local`), e.g. `NEXT_PUBLIC_GA_ID=G-TEST12345`. Then check `window.dataLayer`: defaults denied before a choice, an `update` with denied or granted after it, and the choice remembered on the next visit. In `basic` mode nothing may be requested from Google before consent. Rebuild without the IDs afterwards.
 

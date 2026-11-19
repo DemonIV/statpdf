@@ -2,7 +2,7 @@
 // public/vendor so they are served as plain static files. The bundler never
 // touches them, which keeps worker loading independent of the build tool.
 // Runs on postinstall, predev and prebuild; safe to run repeatedly.
-import { cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,6 +51,8 @@ async function main() {
   await copyDir(join(pdfjs, 'iccs'), join(pdfOut, 'iccs'));
   // quickjs is the form-scripting sandbox; we never execute PDF scripts
   await copyDir(join(pdfjs, 'wasm'), join(pdfOut, 'wasm'), (n) => !n.startsWith('quickjs'));
+  // The files are served to everyone, so their licences travel with them.
+  await cp(join(pdfjs, 'LICENSE'), join(pdfOut, 'LICENSE'));
 
   // tesseract.js: worker script + LSTM cores (the browser picks one of three)
   if (await exists(tesseract)) {
@@ -64,6 +66,8 @@ async function main() {
     ]) {
       await cp(join(tesseractCore, name), join(tOut, 'core', name));
     }
+    await cp(join(tesseract, 'LICENSE.md'), join(tOut, 'LICENSE.md'));
+    await cp(join(tesseractCore, 'LICENSE'), join(tOut, 'core', 'LICENSE'));
   }
 
   // OCR language data, served from our own origin so that recognising a
@@ -75,6 +79,13 @@ async function main() {
     if (!(await exists(file))) continue;
     await mkdir(tessdata, { recursive: true });
     await cp(file, join(tessdata, `${lang}.traineddata.gz`));
+  }
+  if (await exists(tessdata)) {
+    await writeFile(
+      join(tessdata, 'NOTICE.txt'),
+      'Trained models from the Tesseract OCR project (https://github.com/tesseract-ocr/tessdata_best),\n' +
+        'licensed under the Apache License, Version 2.0. Packaged by tesseract.js-data (MIT).\n',
+    );
   }
 
   console.log('[copy-assets] public/vendor is ready.');
