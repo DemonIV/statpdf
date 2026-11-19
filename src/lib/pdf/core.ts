@@ -17,29 +17,13 @@ import {
   type PDFObject,
   type PDFPage,
 } from "@cantoo/pdf-lib";
+import { PdfError } from "./errors";
 
 // Loading and saving shared by every PDF operation, and the geometry that
 // maps what the user sees on screen to the page's own coordinate system.
 // Everything here is pure: bytes in, document or bytes out, no DOM.
 
-export type PdfErrorReason =
-  /** The file needs a password and none was given. */
-  | "encrypted"
-  | "wrong-password"
-  /** Certificate-based or vendor encryption: only the standard password handler is supported. */
-  | "unsupported-encryption"
-  | "invalid"
-  | "empty";
-
-export class PdfError extends Error {
-  readonly reason: PdfErrorReason;
-
-  constructor(reason: PdfErrorReason, options?: { cause?: unknown }) {
-    super(`PDF error: ${reason}`, options);
-    this.name = "PdfError";
-    this.reason = reason;
-  }
-}
+export { PdfError, type PdfErrorReason } from "./errors";
 
 export interface LoadOptions {
   /** The open password (or the owner password) of an encrypted file. */

@@ -65,6 +65,14 @@ const components: Record<string, ComponentType<ToolProps>> = {
   "chi-square-table": load(() => import("./stats/Tables").then((m) => ({ default: m.ChiSquareTable }))),
   "f-table": load(() => import("./stats/Tables").then((m) => ({ default: m.FTable }))),
   "test-selector": load(() => import("./stats/TestSelector")),
+
+  "merge-pdf": load(() => import("./pdf/MergePdf")),
+  "split-pdf": load(() => import("./pdf/SplitPdf")),
+  "organize-pdf": load(() => import("./pdf/OrganizePdf")),
+  "rotate-pdf": load(() => import("./pdf/RotatePdf")),
+  "delete-pages": load(() => import("./pdf/PickPages").then((m) => ({ default: m.DeletePages }))),
+  "extract-pages": load(() => import("./pdf/PickPages").then((m) => ({ default: m.ExtractPages }))),
+  "crop-pdf": load(() => import("./pdf/CropPdf")),
 };
 
 export function hasTool(id: string): boolean {
