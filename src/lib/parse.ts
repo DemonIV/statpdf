@@ -144,31 +144,57 @@ export function parseTable(text: string, options: { listwise: boolean }): Parsed
 }
 
 /**
- * Parses page selections such as "1-3, 5, 8-" into zero-based page indexes.
- * Order is preserved and duplicates are kept so "3,1,1" means exactly that.
- * Returns null when the text is not a valid selection.
+ * Parses page selections such as "1-3, 5, 8-" into groups of zero-based page
+ * indexes, one group per comma-separated part, so a split can turn each
+ * range into its own file. Spaces may surround the dash ("1 - 3"), and an
+ * open range runs to the first or the last page ("-3", "8-"). A reversed
+ * range ("5-2") is rejected rather than guessed. Returns null when the text
+ * is not a valid selection.
  */
-export function parsePageRanges(text: string, pageCount: number): number[] | null {
+export function parsePageGroups(text: string, pageCount: number): number[][] | null {
   const parts = text
-    .split(/[,;\s]+/)
+    .split(/[,;]+/)
     .map((p) => p.trim())
     .filter(Boolean);
   if (parts.length === 0) return null;
-  const out: number[] = [];
+  const groups: number[][] = [];
   for (const part of parts) {
-    const m = /^(\d+)?\s*[-–]\s*(\d+)?$/.exec(part);
-    if (m) {
-      const start = m[1] ? Number(m[1]) : 1;
-      const end = m[2] ? Number(m[2]) : pageCount;
-      if (start < 1 || end > pageCount || start > end) return null;
-      for (let p = start; p <= end; p += 1) out.push(p - 1);
+    const range = /^(\d+)?\s*[-–—]\s*(\d+)?$/.exec(part);
+    let start: number;
+    let end: number;
+    if (range && (range[1] || range[2])) {
+      start = range[1] ? Number(range[1]) : 1;
+      end = range[2] ? Number(range[2]) : pageCount;
     } else if (/^\d+$/.test(part)) {
-      const p = Number(part);
-      if (p < 1 || p > pageCount) return null;
-      out.push(p - 1);
+      start = end = Number(part);
     } else {
       return null;
     }
+    if (start < 1 || end > pageCount || start > end) return null;
+    const group: number[] = [];
+    for (let p = start; p <= end; p += 1) group.push(p - 1);
+    groups.push(group);
   }
-  return out;
+  return groups;
+}
+
+/**
+ * The same selection as one list of zero-based page indexes. Order is kept
+ * and duplicates stay, so "3, 1, 1" means exactly that.
+ */
+export function parsePageRanges(text: string, pageCount: number): number[] | null {
+  return parsePageGroups(text, pageCount)?.flat() ?? null;
+}
+
+/** Writes zero-based page indexes back as a compact selection: [0,1,2,4] → "1-3, 5". */
+export function formatPageRanges(pages: readonly number[]): string {
+  const sorted = [...new Set(pages)].sort((a, b) => a - b);
+  const parts: string[] = [];
+  for (let i = 0; i < sorted.length; ) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j += 1;
+    parts.push(j > i ? `${sorted[i] + 1}-${sorted[j] + 1}` : `${sorted[i] + 1}`);
+    i = j + 1;
+  }
+  return parts.join(", ");
 }

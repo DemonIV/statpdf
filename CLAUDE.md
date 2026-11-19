@@ -29,7 +29,11 @@ Code, comments and commit messages are in English.
   - `npm test` (vitest) compares it with `__tests__/reference.json`, which `scripts/stats_reference.py` generates with SciPy.
   - Keep all 42 tests passing.
 - **PDF stack:** everything runs in the browser.
-  - Libraries: `@cantoo/pdf-lib`, `@pdf-lib/fontkit`, `pdfjs-dist`, `fflate`, `docx`, `tesseract.js`.
+  - Libraries: `@cantoo/pdf-lib`, `@cantoo/fontkit` (not `@pdf-lib/fontkit`, whose subsetting crashes on Arimo), `pdfjs-dist`, `fflate`, `docx`, `tesseract.js`.
+  - Pure operations live in `src/lib/pdf` (bytes in, bytes out, no DOM) and are tested in Node against pdf.js, which also renders pages there through `@napi-rs/canvas`.
+  - Always go through `loadPdf`/`savePdf` in `src/lib/pdf/core.ts`: they work around pdf-lib's decryption bugs, drop stale cross-reference streams and prune unreachable objects.
+  - Encrypt only through `protectPdf`: pdf-lib's writer leaves dictionary strings unencrypted.
+  - `scripts/pdf_fixtures.py` (pypdf, Pillow) generates the encrypted PDFs and oriented JPEGs in `src/lib/pdf/__fixtures__`.
   - `scripts/copy-assets.mjs` copies the pdf.js and tesseract worker files into `public/vendor` (gitignored; runs on postinstall, predev and prebuild).
   - Fonts for PDF output are in `public/fonts`.
 - **Google:** GA4, Ads, AdSense, Consent Mode v2 and site verification are all driven by `NEXT_PUBLIC_*` variables. See `.env.example` and `src/lib/env.ts`. With no IDs set, no Google script loads.
