@@ -443,47 +443,59 @@ export const enPdf: ToolContentMap = {
 
   "edit-pdf": {
     name: "Edit PDF",
-    title: "Edit PDF: Add Text, Images, Drawings and Shapes",
+    title: "Edit PDF: Change Existing Text, Add Images and Drawings",
     description:
-      "Type on a PDF, add images, draw, highlight and cover unwanted areas. The file is edited in your browser and never uploaded.",
-    summary: "Text, images, drawing, highlights",
+      "Change or delete the text already in a PDF, add text, images and drawings, and highlight. The file is edited in your browser and never uploaded.",
+    summary: "Change text, add text and images",
     intro:
-      "Add new content on top of PDF pages: fill in a form, leave a note, highlight important lines, or cover an area in white and type over it.",
+      "Correct the text of a PDF in place, or add new content on top of its pages: change a date or a name, fill in a form, leave a note, highlight important lines.",
     howTo: [
       "Choose your PDF file; the pages open in the editor.",
-      "Pick a tool from the toolbar: text, draw, rectangle, highlight, white box or image.",
-      "Click or drag on the page. You can move, resize and delete what you add.",
+      "To change existing writing, click it with the 'Edit text' tool and type; empty it to delete it.",
+      "For new content, pick add text, draw, rectangle, highlight, white box or image from the toolbar, then click or drag on the page.",
       "Press 'Save and download'.",
     ],
     sections: [
       {
         heading: "Tools",
         bullets: [
-          "Text: an Arial-like or Times-like typeface, with size and colour; accented and Turkish characters are fully supported.",
+          "Edit text: click writing on the page to change or delete it in place; its typeface, size, colour and position are kept.",
+          "Add text: an Arial-like or Times-like typeface, with size and colour; accented and Turkish characters are fully supported.",
           "Draw: freehand lines with adjustable width and colour.",
-          "Rectangle and highlight: an outline or a translucent yellow highlight.",
+          "Rectangle and highlight: an outline or a highlighter-pen mark.",
           "White box: cover an area so you can type over it.",
           "Image: add a logo, a stamp or a photo.",
         ],
       },
       {
+        heading: "Changing existing text",
+        paragraphs: [
+          "The 'Edit text' tool rewrites only what changed: the rest of the line and everything else on the page stay where they were. Text you change or delete is really removed from the file, and the preview in the editor is the file that will be saved.",
+          "New letters are written in the document's own typeface. When the typeface is embedded with only the letters the document used and one you type is missing, that word is written in a similar typeface (Arial-like or Times-like) at the same size and colour. Changes stay within the line: longer text can run over what is next to it, and paragraphs are not reflowed.",
+        ],
+      },
+      {
         heading: "Good to know",
         paragraphs: [
-          "This tool adds new content on top of the page; it does not change the existing text of the PDF. To correct existing writing, cover it with a white box and type the new text. The original text under a white box stays in the file; if you are covering confidential information, turn the pages into images with strong compression afterwards.",
+          "Text on scanned pages is a picture and cannot be edited; cover it with a white box and type the new text instead. The original text under a white box stays in the file; if you are covering confidential information, turn the pages into images with strong compression afterwards.",
         ],
       },
     ],
     faq: [
+      {
+        q: "Can I change text that is already in the PDF?",
+        a: "Yes. Click it with the 'Edit text' tool and change or delete it. The typeface, size, colour and position are kept; letters the document's typeface lacks are written in a similar typeface. Text on scanned pages is a picture, so it cannot be changed this way.",
+      },
       {
         q: "Will the text I add look right on another computer?",
         a: "Yes. The typeface you use is embedded in the file, so the document looks the same on every device and printer.",
       },
       {
         q: "Can I fill in PDF forms?",
-        a: "Yes. Type into empty fields with the text tool and tick checkboxes with the drawing tool.",
+        a: "Yes. Type into empty fields with the add text tool and tick checkboxes with the drawing tool.",
       },
     ],
-    keywords: ["write on pdf", "fill pdf form", "annotate", "edit", "type on pdf"],
+    keywords: ["edit pdf text", "change text in pdf", "delete text from pdf", "write on pdf", "fill pdf form", "annotate", "edit"],
   },
 
   "sign-pdf": {

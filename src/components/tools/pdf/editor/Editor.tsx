@@ -30,6 +30,7 @@ const T = {
     date: "Tarih ekle",
     undo: "Geri al",
     remove: "Seçileni sil",
+    removeShort: "Sil",
     font: "Yazı tipi",
     sans: "Arial benzeri",
     serif: "Times benzeri",
@@ -73,6 +74,7 @@ const T = {
     date: "Add date",
     undo: "Undo",
     remove: "Delete selected",
+    removeShort: "Delete",
     font: "Font",
     sans: "Arial-like",
     serif: "Times-like",
@@ -481,9 +483,9 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
               <Icon name="undo" size={16} />
               <span className="sr-only sm:not-sr-only">{t.undo}</span>
             </button>
-            <button type="button" className="btn btn-ghost btn-sm max-sm:px-2" disabled={!selectedId} onClick={deleteSelected} title={t.remove}>
+            <button type="button" className="btn btn-ghost btn-sm max-sm:px-2" disabled={!selectedId} onClick={deleteSelected} title={t.remove} aria-label={t.remove}>
               <Icon name="trash" size={16} />
-              <span className="sr-only sm:not-sr-only">{t.remove}</span>
+              <span className="sr-only sm:not-sr-only">{t.removeShort}</span>
             </button>
           </div>
 

@@ -39,7 +39,7 @@ const NAMES: Record<string, string> = {
   hungarumlaut: "˝", endash: "–", emdash: "—", quotesinglbase: "‚", quotedblleft: "“", quotedblright: "”",
   quotedblbase: "„", dagger: "†", daggerdbl: "‡", bullet: "•", ellipsis: "…", perthousand: "‰",
   guilsinglleft: "‹", guilsinglright: "›", fraction: "⁄", Euro: "€", euro: "€", trademark: "™",
-  fi: "ﬁ", fl: "ﬂ", ff: "ff", ffi: "ffi", ffl: "ffl", nbspace: "\u00a0", nonbreakingspace: "\u00a0",
+  fi: "fi", fl: "fl", ff: "ff", ffi: "ffi", ffl: "ffl", nbspace: "\u00a0", nonbreakingspace: "\u00a0",
   sfthyphen: "\u00ad", softhyphen: "\u00ad", periodsuperior: ".", commasuperior: ",", lira: "₺",
   Omega: "Ω", Delta: "∆", mu1: "µ", pi: "π", summation: "∑", product: "∏", integral: "∫", infinity: "∞",
   lessequal: "≤", greaterequal: "≥", notequal: "≠", approxequal: "≈", radical: "√", partialdiff: "∂",

@@ -1,7 +1,8 @@
 import { PDFDict, PDFName, PDFRef, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
 import { fontFile, type FontSet } from "../fonts";
+import type { PdfFont } from "./font";
 import { formatNumber, formatOperand } from "./lexer";
-import { readPageText, type PageText, type RunGlyph, type TextOp, type TextRun } from "./runs";
+import { readPageText, sameFace, type PageText, type RunGlyph, type TextOp, type TextRun } from "./runs";
 
 // Rewrites runs of existing text in a page's content stream.
 //
@@ -12,9 +13,11 @@ import { readPageText, type PageText, type RunGlyph, type TextOp, type TextRun }
 // glyphs become TJ adjustments of the same width, so everything after them
 // on the page stays exactly where it was.
 //
-// New text uses the run's own font where the font has the glyphs; a word
-// it cannot draw is written with Arimo or Tinos at the same size, colour
-// and position.
+// New text is written with the run's own font. Some producers (Word, cairo)
+// embed a font twice, once per encoding, and switch copies letter by letter;
+// new text does the same, so a letter missing from one copy comes from the
+// other and the line keeps its look. A word no copy can draw is written with
+// Arimo or Tinos at the same size, colour and position.
 
 export interface RunEdit {
   /** Index of the run on its page, as readPageText numbers them. */
@@ -42,8 +45,10 @@ const keyOf = (g: { op: number; element: number; glyph: number }) => `${g.op}:${
 const ascii = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0) & 0xff);
 
 interface Segment {
-  /** Resource name of the substitute font; null for the run's own font. */
+  /** Resource name of the font to switch to; null for the run's own font. */
   font: string | null;
+  /** Written with Arimo or Tinos rather than a font of the document. */
+  substitute: boolean;
   /** Codes to show, and TJ adjustments (spaces the run's font has no glyph for). */
   pieces: (Uint8Array | number)[];
   /** Width in em of the operation's font size. */
@@ -107,7 +112,7 @@ export async function replaceRuns(page: PDFPage, edits: RunEdit[], fonts: FontSe
     const plan = await planEdit(text, run, edit.text, substitute, missing);
     if (!plan) continue;
     plans.push(plan);
-    if (plan.segments.some((s) => s.font !== null)) outcome.substituted.push(run.index);
+    if (plan.segments.some((s) => s.substitute)) outcome.substituted.push(run.index);
   }
   outcome.missing = [...missing];
   if (plans.length === 0) return outcome;
@@ -184,7 +189,8 @@ async function planEdit(
   const pen = side === "after" ? anchorGlyph.x1 : anchorGlyph.x0;
   const op = text.textOps.get(anchorGlyph.op)!;
 
-  const segments = await encode(middle, run, op, substitute, missing);
+  const siblings = text.fonts.filter(({ font }) => font !== op.font && font.writable && sameFace(font, op.font));
+  const segments = await encode(middle, run, op, siblings, substitute, missing);
   const advance = segments.reduce((sum, s) => sum + s.advance, 0);
 
   const removed = new Set<string>();
@@ -199,66 +205,80 @@ async function planEdit(
   return { run, anchor: keyOf(anchorGlyph), side, offset: start - pen, segments, removed, suffix: kept, shift };
 }
 
-/** Codes for new text: each word in the run's font if it has every glyph, else in the substitute. */
-async function encode(text: string, run: TextRun, op: TextOp, substitute: (run: TextRun) => Promise<Substitute>, missing: Set<string>): Promise<Segment[]> {
-  const { font } = run;
+/**
+ * Codes for new text. Each character is written with the operation's font,
+ * or with another copy of it on the page; a word that no copy can draw is
+ * written whole in the substitute, so it does not mix two typefaces.
+ */
+async function encode(
+  text: string,
+  run: TextRun,
+  op: TextOp,
+  siblings: { name: string; font: PdfFont }[],
+  substitute: (run: TextRun) => Promise<Substitute>,
+  missing: Set<string>,
+): Promise<Segment[]> {
   const size = op.size;
-  const words = tokens(text).map((token) => {
+  const copies: { name: string | null; font: PdfFont }[] = [{ name: null, font: op.font }, ...siblings];
+  const codeOf = (c: string) => {
+    for (const copy of copies) {
+      const code = copy.font.codeFor(c);
+      if (code) return { name: copy.name, code };
+    }
+    return null;
+  };
+  const parts = tokens(text).map((token) => {
     const space = /^\s/.test(token);
-    const own = [...token].map((c) => font.codeFor(c));
-    return { token, space, own, fits: own.every((c) => c !== null) };
-  });
-  // Spaces between two substituted words go with them; others stay in the run's font.
-  const useSubstitute = words.map((w, i) => {
-    if (!w.space) return !w.fits;
-    const before = words[i - 1];
-    const after = words[i + 1];
-    return !!before && !!after && !before.fits && !after.fits;
+    const coded = [...token].map(codeOf);
+    return { token, space, coded, own: space || coded.every((c) => c !== null) };
   });
 
   const segments: Segment[] = [];
-  const push = (font: string | null, pieces: (Uint8Array | number)[], width: number) => {
+  const push = (fontName: string | null, isSubstitute: boolean, pieces: (Uint8Array | number)[], width: number) => {
     const lastSegment = segments[segments.length - 1];
-    if (lastSegment && lastSegment.font === font) {
+    if (lastSegment && lastSegment.font === fontName) {
       lastSegment.pieces.push(...pieces);
       lastSegment.advance += width;
     } else {
-      segments.push({ font, pieces, advance: width });
+      segments.push({ font: fontName, substitute: isSubstitute, pieces, advance: width });
     }
   };
   const spacing = (wordSpace: boolean) => (size !== 0 ? (op.charSpacing + (wordSpace ? op.wordSpacing : 0)) / size : 0);
   const gap = run.gap ?? 0.25;
 
-  for (let i = 0; i < words.length; i += 1) {
-    const { token, own, space } = words[i];
-    if (!useSubstitute[i]) {
-      const pieces: (Uint8Array | number)[] = [];
-      let width = 0;
-      [...token].forEach((c, k) => {
-        const code = own[k];
-        if (code) {
-          pieces.push(code.bytes);
-          width += code.width + spacing(code.wordSpace);
-        } else if (space) {
-          // The font has no space glyph (common in LaTeX output): leave a gap.
-          pieces.push(-gap * 1000);
-          width += gap;
-        }
-      });
-      push(null, pieces, width);
-      continue;
-    }
+  const writeSubstitute = async (token: string) => {
     const sub = await substitute(run);
     const drawable = [...token].filter((c) => {
       const ok = sub.chars.has(c.codePointAt(0)!);
       if (!ok) missing.add(c);
       return ok;
     });
-    if (drawable.length === 0) continue;
+    if (drawable.length === 0) return;
     const value = drawable.join("");
     const bytes = sub.font.encodeText(value).asBytes();
-    const width = sub.font.widthOfTextAtSize(value, 1) + (bytes.length / 2) * spacing(false);
-    push(sub.name, [bytes], width);
+    push(sub.name, true, [bytes], sub.font.widthOfTextAtSize(value, 1) + (bytes.length / 2) * spacing(false));
+  };
+
+  for (let i = 0; i < parts.length; i += 1) {
+    const { token, space, coded, own } = parts[i];
+    // Spaces between two substituted words go with them.
+    if (space && i > 0 && i < parts.length - 1 && !parts[i - 1].own && !parts[i + 1].own) {
+      await writeSubstitute(token);
+      continue;
+    }
+    if (!own) {
+      await writeSubstitute(token);
+      continue;
+    }
+    [...token].forEach((_, k) => {
+      const found = coded[k];
+      if (found) {
+        push(found.name, false, [found.code.bytes], found.code.width + spacing(found.code.wordSpace));
+      } else {
+        // No copy has a space glyph (common in LaTeX output): leave a gap.
+        push(null, false, [-gap * 1000], gap);
+      }
+    });
   }
   return segments;
 }

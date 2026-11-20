@@ -346,7 +346,7 @@ export class PdfFont {
     const mapped = this.mappedUnicode(code, length);
     if (mapped !== undefined) return clean(mapped);
     if (this.kind === "type0") return "";
-    return glyphToUnicode(this.names[code] ?? "");
+    return clean(glyphToUnicode(this.names[code] ?? ""));
   }
 
   /** Splits a string into glyphs, remembering which codes the page uses. */
@@ -415,7 +415,11 @@ export class PdfFont {
   }
 }
 
-/** Unicode from a ToUnicode map, without the byte-order marks and NULs some files put in. */
+/**
+ * Unicode from a ToUnicode map, without the byte-order marks and NULs some
+ * files put in, and with ligatures spelled out ("ﬁ" → "fi") as readers
+ * copy them, so the user edits plain letters.
+ */
 function clean(text: string): string {
-  return text.replace(/[\ufeff\u0000]/g, "");
+  return text.replace(/[\ufeff\u0000]/g, "").replace(/[\ufb00-\ufb06]/g, (c) => c.normalize("NFKC"));
 }

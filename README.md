@@ -3,7 +3,7 @@
 Akademik düzeyde istatistik hesaplayıcıları ile tarayıcıda çalışan PDF araçlarını tek çatı altında sunan, Türkçe ve İngilizce bir web sitesi.
 
 - **35 istatistik aracı:** t-testleri, ANOVA, parametrik olmayan testler, korelasyon ve regresyon, güvenirlik, örneklem büyüklüğü ve güç, dağılım tabloları. Her sonuç APA 7 biçiminde hazır bir rapor cümlesi ve indirilebilir SVG/PNG grafiklerle gelir. Hesap motoru bağımlılıksızdır ve SciPy ile karşılaştırılarak test edilir.
-- **20 PDF aracı:** birleştir, böl, düzenle, döndür, kırp, sıkıştır, şifrele, imzala, filigran, sayfa numarası, PDF↔görsel, PDF→metin, PDF→Word ve OCR. **Dosyalar sunucuya yüklenmez;** bütün işlemler kullanıcının tarayıcısında yapılır.
+- **20 PDF aracı:** birleştir, böl, düzenle (PDF'teki metni yerinde değiştirme dahil), döndür, kırp, sıkıştır, şifrele, imzala, filigran, sayfa numarası, PDF↔görsel, PDF→metin, PDF→Word ve OCR. **Dosyalar sunucuya yüklenmez;** bütün işlemler kullanıcının tarayıcısında yapılır.
 - **SEO ve gelir altyapısı:** her sayfa için özgün başlık ve açıklama, canonical, `hreflang`, JSON-LD, site haritası, otomatik Open Graph görselleri, Google Analytics 4, Google Ads dönüşümü, AdSense reklam alanları ve Consent Mode v2 ile çerez onayı.
 
 Onaylı proje planı: [`docs/PLAN.md`](docs/PLAN.md).
@@ -178,6 +178,7 @@ python scripts/pdf_fixtures.py
 ## Bilinen sınırlar
 
 - **PDF→Word ve OCR deneyseldir.** Word dönüşümü metin katmanını kullanır: başlıklar, paragraflar, kalın ve italik yazı korunur; tablolar, görseller ve çok sütunlu düzen korunmaz.
+- **Metni düzenle** sayfanın içerik akışındaki yazıyı yerinde değiştirir. Taranmış sayfalar, form nesnelerinin (XObject) içindeki yazı, Type 3 ve dikey yazı tipleri düzenlenemez. Değişiklik satırın içinde kalır; paragraf yeniden dizilmez. Belgenin alt küme yazı tipinde bulunmayan harfler içeren sözcükler Arimo ya da Tinos ile yazılır; italik yüz bulunmadığından bu sözcükler dik çıkar.
 - **Birleştirme ve bölme yer imlerini taşımaz.** Sayfa düzeni araçları (sil, çıkar, sırala) mevcut belge bilgilerini ve formları korur.
 - **Güçlü sıkıştırma sayfaları görsele çevirir;** metin seçilemez hâle gelir. Arayüz bunu açıkça belirtir; kayıpsız "hafif" seçenek de vardır.
 - **Şifreleme:** yalnızca parola tabanlı standart PDF şifrelemesi desteklenir. Sertifikayla şifrelenmiş dosyalar açılamaz.

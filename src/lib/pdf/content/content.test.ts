@@ -226,6 +226,24 @@ describe("rewriting runs", () => {
     expect(blue).toBeGreaterThan(20);
   });
 
+  it("writes letters the run's font lacks with another copy of the same font", async () => {
+    // Word keeps a WinAnsi and an Identity-H copy of each font; here Arimo plays the second copy of "Helvetica".
+    const made = await handmade(
+      ({ helvetica, arimo, name }) => `BT ${name(helvetica)} 12 Tf 60 700 Td (Ali Veli) Tj ET BT ${name(arimo)} 12 Tf 60 680 Td [${hex(arimo, "Ayşe")}] TJ ET`,
+    );
+    const doc = await PDFDocument.load(made);
+    for (const [, object] of doc.context.enumerateIndirectObjects()) {
+      const base = object instanceof PDFDict ? object.lookupMaybe(PDFName.of("BaseFont"), PDFName) : undefined;
+      if (base?.decodeText().startsWith("Arimo")) (object as PDFDict).set(PDFName.of("BaseFont"), PDFName.of("ABCDEF+Helvetica"));
+    }
+    const { bytes, outcome } = await rewrite(await doc.save(), [{ run: 0, text: "Ayşe Veli" }]);
+    expect(outcome.substituted).toEqual([]);
+    expect((await fontKeys(bytes)).some((k) => k.startsWith("SPDF"))).toBe(false);
+    expect((await pageTexts(bytes))[0]).toContain("Ayşe Veli");
+    // Read back, the line is one run again although it now uses both copies.
+    expect((await viewRuns(bytes))[0]).toMatchObject({ text: "Ayşe Veli", x: 60 });
+  });
+
   it("deletes a run and leaves the rest of its line where it was", async () => {
     const src = await handmade(({ helvetica, name }) => `BT ${name(helvetica)} 12 Tf 60 700 Td [(Ad: Ali) -15000 (Soyad: Veli) -2000 (Tarih)] TJ ET`);
     expect((await viewRuns(src)).map((r) => r.text)).toEqual(["Ad: Ali", "Soyad: Veli", "Tarih"]);
@@ -323,3 +341,58 @@ describe("rewriting runs", () => {
     await expect(applyEdits({ bytes: src }, [{ kind: "replace", page: 0, run: 4, original: "Ad: Veli", text: "x" }], fontBytes)).rejects.toThrow(TextEditError);
   });
 });
+
+// ── Documents from other producers ───────────────────────────────────────
+
+/** Pixels that differ between two renders, outside a view-space box (with a 2 px margin). */
+async function changedOutside(a: Uint8Array, b: Uint8Array, box: { x0: number; x1: number; y0: number; y1: number }) {
+  const ra = await renderPage(a, 1);
+  const rb = await renderPage(b, 1);
+  let changed = 0;
+  for (let y = 0; y < ra.height; y += 1) {
+    for (let x = 0; x < ra.width; x += 1) {
+      if (x >= box.x0 - 2 && x <= box.x1 + 2 && y >= box.y0 - 2 && y <= box.y1 + 2) continue;
+      if (ra.pixel(x, y).some((v, k) => v !== rb.pixel(x, y)[k])) changed += 1;
+    }
+  }
+  return changed;
+}
+
+describe("documents from other producers", () => {
+  // cairo embeds each font twice (WinAnsi and Identity-H) and switches copies
+  // letter by letter, as Word does; LibreOffice writes simple TrueType subsets.
+  for (const [file, lines] of [
+    ["cairo-text.pdf", 9],
+    ["libreoffice-text.pdf", 11],
+  ] as const) {
+    it(`reads whole lines of ${file} and rewrites each one in place`, async () => {
+      const src = fixture(file);
+      const runs = await viewRuns(src);
+      const { items } = await textOnScreen(src, 1);
+      expect(runs.length).toBe(lines);
+      for (const { run, x, y, width } of runs) {
+        // Each run lies on a line pdf.js reads, starting inside one of its items.
+        const line = items.filter((i) => Math.abs(i.y - y) < 0.6);
+        expect(line.some((i) => x >= i.x - 0.6 && x <= i.x + i.width + 0.6)).toBe(true);
+        expect(squash(line.map((i) => i.str).join(""))).toContain(squash(run.text));
+        expect(run.editable).toBe(true);
+
+        // Swap two letters: the document's fonts have both, whichever copy holds them.
+        const chars = [...run.text];
+        const i = chars.findIndex((c) => c.trim());
+        const j = chars.findIndex((c, k) => k > i && c.trim() && c !== chars[i]);
+        [chars[i], chars[j]] = [chars[j], chars[i]];
+        const swapped = chars.join("");
+        const { bytes, outcome } = await rewrite(src, [{ run: run.index, text: swapped }]);
+        expect(outcome.substituted).toEqual([]);
+        expect(squash((await textOnScreen(bytes, 1)).items.map((it) => it.str).join(""))).toContain(squash(swapped));
+        // Upright pages: one em of the run is its font size in view points.
+        const size = Math.hypot(run.matrix[2], run.matrix[3]);
+        const box = { x0: x - 1, x1: x + width + 1, y0: y - size * run.font.ascent - 1, y1: y - size * run.font.descent + 1 };
+        expect(await changedOutside(src, bytes, box)).toBe(0);
+      }
+    });
+  }
+});
+
+const squash = (text: string) => text.replace(/\s+/g, "");

@@ -443,47 +443,59 @@ export const trPdf: ToolContentMap = {
 
   "edit-pdf": {
     name: "PDF düzenle",
-    title: "PDF Düzenleme: Metin, Görsel, Çizim ve Şekil Ekleyin",
+    title: "PDF Düzenleme: Metni Değiştirin, Görsel ve Çizim Ekleyin",
     description:
-      "PDF üzerine metin yazın, görsel ekleyin, çizim yapın, vurgulayın ve istenmeyen alanları kapatın. Türkçe karakter destekli; dosya tarayıcınızda düzenlenir.",
-    summary: "Metin, görsel, çizim, vurgulama",
+      "PDF'teki metni yerinde değiştirin ya da silin; yazı, görsel ve çizim ekleyin, vurgulayın. Türkçe karakter destekli; dosya tarayıcınızda düzenlenir.",
+    summary: "Metni değiştir, yazı ve görsel ekle",
     intro:
-      "PDF sayfalarının üzerine yeni içerik ekleyin: form doldurun, not düşün, önemli satırları vurgulayın, bir alanı beyazla kapatıp üzerine yeniden yazın.",
+      "PDF'teki metni doğrudan düzeltin ya da sayfaya yeni içerik ekleyin: bir tarihi ya da adı değiştirin, form doldurun, not düşün, önemli satırları vurgulayın.",
     howTo: [
       "PDF dosyanızı seçin; sayfalar düzenleyicide açılır.",
-      "Araç çubuğundan bir araç seçin: metin, çizim, dikdörtgen, vurgulama, beyaz kutu ya da görsel.",
-      "Sayfada istediğiniz yere tıklayın ya da sürükleyin. Eklediğiniz öğeleri taşıyabilir, boyutlandırabilir ve silebilirsiniz.",
+      "Var olan bir yazıyı değiştirmek için 'Metni düzenle' aracıyla yazıya tıklayıp yazın; silmek için içini boşaltın.",
+      "Yeni içerik için araç çubuğundan metin ekleme, çizim, dikdörtgen, vurgulama, beyaz kutu ya da görsel aracını seçip sayfaya tıklayın veya sürükleyin.",
       "'Kaydet ve indir' düğmesine basın.",
     ],
     sections: [
       {
         heading: "Araçlar",
         bullets: [
-          "Metin: Arial ya da Times benzeri yazı tipi, boyut ve renk seçimi; Türkçe karakterler tam desteklenir.",
+          "Metni düzenle: sayfadaki yazıya tıklayıp yerinde değiştirin ya da silin; yazı tipi, boyut, renk ve konum korunur.",
+          "Metin ekle: Arial ya da Times benzeri yazı tipi, boyut ve renk seçimi; Türkçe karakterler tam desteklenir.",
           "Çizim: serbest elle çizgi; kalınlık ve renk ayarlanır.",
-          "Dikdörtgen ve vurgulama: çerçeve ya da yarı saydam sarı vurgu.",
+          "Dikdörtgen ve vurgulama: çerçeve ya da fosforlu kalem gibi vurgu.",
           "Beyaz kutu: bir alanı kapatıp üzerine yeniden yazmak için.",
           "Görsel: logo, kaşe ya da fotoğraf ekleme.",
         ],
       },
       {
+        heading: "Var olan metni değiştirmek",
+        paragraphs: [
+          "'Metni düzenle' aracı yalnızca değişen kısmı yeniden yazar: satırın geri kalanı ve sayfadaki her şey olduğu yerde kalır. Değiştirdiğiniz ya da sildiğiniz yazı dosyadan gerçekten çıkarılır; düzenleyicide gördüğünüz önizleme, kaydedilecek dosyanın kendisidir.",
+          "Yeni harfler belgenin kendi yazı tipiyle yazılır. Yazı tipi dosyaya yalnızca kullanılan harflerle gömülmüşse ve yazdığınız bir harf bulunmuyorsa, o sözcük benzer bir yazı tipiyle (Arial ya da Times benzeri) aynı boyut ve renkte yazılır. Değişiklik satırın içinde kalır; metin uzarsa yanındaki içeriğin üzerine taşabilir, paragraf yeniden dizilmez.",
+        ],
+      },
+      {
         heading: "Bilmeniz gerekenler",
         paragraphs: [
-          "Bu araç sayfanın üzerine yeni içerik ekler; PDF'teki mevcut metni doğrudan değiştirmez. Var olan bir yazıyı düzeltmek için üzerini beyaz kutuyla kapatıp yeni metni yazın. Beyaz kutunun altındaki özgün metin dosyada kalır; gizli bilgi kapatıyorsanız sonrasında güçlü sıkıştırmayla sayfaları görsele çevirin.",
+          "Taranmış sayfalardaki yazı bir görüntüdür ve düzenlenemez; bu sayfalarda yazının üzerini beyaz kutuyla kapatıp yeni metni yazabilirsiniz. Beyaz kutunun altındaki özgün metin dosyada kalır; gizli bilgi kapatıyorsanız sonrasında güçlü sıkıştırmayla sayfaları görsele çevirin.",
         ],
       },
     ],
     faq: [
+      {
+        q: "PDF'teki mevcut bir yazıyı değiştirebilir miyim?",
+        a: "Evet. 'Metni düzenle' aracıyla yazıya tıklayıp değiştirin ya da silin. Yazı tipi, boyut, renk ve konum korunur; belgenin yazı tipinde bulunmayan harfler benzer bir yazı tipiyle yazılır. Taranmış sayfalardaki yazı görüntü olduğu için bu yolla değiştirilemez.",
+      },
       {
         q: "Eklediğim metin başka bilgisayarda doğru görünür mü?",
         a: "Evet. Kullandığınız yazı tipi dosyaya gömülür; belge her cihazda ve yazıcıda aynı görünür.",
       },
       {
         q: "PDF formlarını doldurabilir miyim?",
-        a: "Evet. Metin aracıyla boş alanlara yazabilir, onay kutularına çizim aracıyla işaret koyabilirsiniz.",
+        a: "Evet. Metin ekleme aracıyla boş alanlara yazabilir, onay kutularına çizim aracıyla işaret koyabilirsiniz.",
       },
     ],
-    keywords: ["pdf yazı yaz", "pdf form doldur", "pdf üzerine yazma", "edit", "düzenleme"],
+    keywords: ["pdf metin değiştirme", "pdf yazı düzenleme", "pdf metin silme", "pdf yazı yaz", "pdf form doldur", "pdf üzerine yazma", "edit", "düzenleme"],
   },
 
   "sign-pdf": {

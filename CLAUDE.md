@@ -40,7 +40,7 @@ Code, comments and commit messages are in English.
 - **Design tokens:** defined in `src/app/globals.css`. Use the component classes there (`.shell`, `.btn`, `.control`, `.apa-table`, `.prose`, `.toc-row`, …).
 - **Number formatting:** use `src/lib/format.ts`. Turkish uses a decimal comma and "%x"; English uses APA ".021".
 
-## Status (2026-11-19)
+## Status (2026-11-20)
 
 Done:
 - Scaffold.
@@ -61,7 +61,12 @@ Done:
 - All 20 PDF tool UIs (`src/components/tools/pdf/*`), registered in `ToolRenderer.tsx`:
   - shared kit in `pdf/kit` (labels, file sniffing, hooks, drop zone, password form, page grids, sortable list, controls, live preview, result panel);
   - the editor and signer in `pdf/editor`.
-- `typecheck`, `lint`, `test` (144) and `build` (294 routes) are clean.
+- Editing the text already in a PDF ("Metni düzenle", the default tool of `edit-pdf`), added 2026-11-20:
+  - `src/lib/pdf/content`: content stream lexer with byte ranges, CMaps, glyph names, font model, run reader (`readPageText`) and rewriter (`replaceRuns`);
+  - `src/lib/pdf/text-edit.ts`: the editor's session (runs in view coordinates, one-page previews);
+  - `ReplaceItem` in `edit.ts`, applied before the drawn items;
+  - fixtures `__fixtures__/{chromium,cairo,libreoffice}-text.pdf`, made by `scripts/text_fixture.mjs` (Playwright, pdftocairo, soffice).
+- `typecheck`, `lint`, `test` (165) and `build` (294 routes) are clean.
 - Every statistics tool passes the sample-data smoke test, and every PDF tool passes an end-to-end run (upload → action → download) in both languages, on desktop and on an emulated phone, against `next start`.
 - Wrap-up:
   - `README.md` rewritten in Turkish (setup, every variable, deploy, structure, tests, limits, licences).
@@ -93,6 +98,13 @@ The plan is complete. Out-of-plan phases are listed at the end of `docs/PLAN.md`
   - Watermark and page number previews (`useLivePreview`) run the real operation on a one-page copy, so the preview is the output.
   - Editor items are in page view points (top left, rotation applied). On-screen text uses the same font files and CSS line height as `applyEdits`, so text lands where it was typed.
   - On phones the editor pins only its row of tools; a pinned options panel covered half the screen.
+- **Editing existing text:**
+  - A run is one line in one font, size and colour, read from the page's own content stream (form XObjects are not entered). Run indices come from reading the page, so the editor, the preview and `applyEdits` must read the same bytes; `ReplaceItem.original` guards that.
+  - `replaceRuns` keeps the text the old and new versions share at the start, redraws the changed middle and moves the shared end by the change in width. Removed glyphs become TJ adjustments, so nothing else on the page moves. Keep that property: the test "changes nothing outside the rewritten run" compares every pixel.
+  - Word and cairo embed each font twice (WinAnsi and Identity-H) and switch copies letter by letter. Runs join glyphs across such copies (`sameFace`), and new text picks, letter by letter, whichever copy has the glyph.
+  - New text uses the document's fonts only for codes the file proves exist (used on the page, listed in ToUnicode/Differences, or a non-embedded font); a word no copy can draw uses Arimo/Tinos. Do not widen this without checking the glyph exists, or subset fonts print blanks.
+  - `replaceRuns` calls `page.node.normalize()` before reading, so pdf-lib's q/Q wrapper is part of the rewritten stream and later drawing on the page is not thrown off.
+  - The editor previews rewritten pages by rendering the real output of a one-page copy; while typing, the old glyphs are covered with the colour sampled around the run (`editor/sample.ts`).
   - OCR language data is self-hosted (`public/vendor/tessdata`, from `@tesseract.js-data/*`); no request leaves the site. The sandbox blocks jsDelivr, so do not rely on it in tests.
 - **pdf.js 6:** close a document through its loading task (`task.destroy()`); `PDFDocumentProxy.destroy` is gone. `fontExtraProperties: true` exposes font names, which carry "Bold"/"Italic".
 - **Verifying tools:**

@@ -94,6 +94,8 @@ export interface PageText {
   ops: Operation[];
   textOps: Map<number, TextOp>;
   runs: TextRun[];
+  /** Every font in the page's resources, by resource name. */
+  fonts: { name: string; font: PdfFont }[];
 }
 
 /** The page's content streams joined with line breaks, or null when one cannot be decoded. */
@@ -168,6 +170,14 @@ export function cssColour({ space, values }: Colour): string {
   return `#${hex(r)}${hex(g)}${hex(b)}`;
 }
 
+/**
+ * Copies of one font: some producers (Word, cairo) embed a font twice, once
+ * per encoding, and switch between the copies letter by letter.
+ */
+export const sameFace = (a: PdfFont, b: PdfFont) =>
+  a === b ||
+  (a.name !== "" && a.name === b.name && a.bold === b.bold && a.italic === b.italic && !a.vertical && !b.vertical && a.kind !== "type3" && b.kind !== "type3");
+
 function sameShape(a: Matrix, b: Matrix): boolean {
   const scale = Math.abs(a[0]) + Math.abs(a[1]) + Math.abs(a[2]) + Math.abs(a[3]);
   const diff = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]);
@@ -185,6 +195,8 @@ interface Builder {
   glyphs: RunGlyph[];
   units: RunUnit[];
   unknown: boolean;
+  /** Every font the run's glyphs use can be written with. */
+  writable: boolean;
   end: number;
   gaps: number[];
   /** The font has a resource name to switch back to after other fonts. */
@@ -259,7 +271,7 @@ export function readPageText(page: PDFPage): PageText | null {
     const text = b.units.map((u) => u.text).join("");
     if (!text.trim()) return;
     const editable =
-      !b.unknown && b.font.writable && !b.font.vertical && b.render <= 2 && b.size > 0 && b.named && b.matrix[0] * b.matrix[3] - b.matrix[1] * b.matrix[2] !== 0;
+      !b.unknown && b.writable && !b.font.vertical && b.render <= 2 && b.size > 0 && b.named && b.matrix[0] * b.matrix[3] - b.matrix[1] * b.matrix[2] !== 0;
     runs.push({
       index: runs.length,
       text,
@@ -323,7 +335,7 @@ export function readPageText(page: PDFPage): PageText | null {
           const trm = compose(gs.ctm, compose(tm, shape));
           let b = current;
           let local: [number, number] | null = null;
-          if (b && b.font === font && b.size === t.size && b.render === t.render && b.colourKey === colourKey && sameShape(b.matrix, trm)) {
+          if (b && sameFace(b.font, font) && b.size === t.size && b.render === t.render && b.colourKey === colourKey && sameShape(b.matrix, trm)) {
             local = applyMatrix(b.inverse, trm[4], trm[5]);
             const gap = local[0] - b.end;
             if (Math.abs(local[1]) > BASELINE_TOLERANCE || gap > MAX_GAP || gap < -MAX_OVERLAP) local = null;
@@ -343,6 +355,7 @@ export function readPageText(page: PDFPage): PageText | null {
                 glyphs: [],
                 units: [],
                 unknown: false,
+                writable: true,
                 end: 0,
                 gaps: [],
                 named: t.fontName !== null || t.fontObject !== null,
@@ -363,6 +376,7 @@ export function readPageText(page: PDFPage): PageText | null {
             b.glyphs.push({ op: index, element, glyph: i, x0: local[0], x1 });
             b.units.push({ text: g.unicode, glyph: b.glyphs.length - 1, x0: local[0], x1 });
             if (!g.unicode) b.unknown = true;
+            if (!font.writable) b.writable = false;
             b.end = Math.max(b.end, x1);
           }
         } else {
@@ -508,5 +522,12 @@ export function readPageText(page: PDFPage): PageText | null {
     }
   });
   close();
-  return { content, ops, textOps, runs };
+  const pageFonts: PageText["fonts"] = [];
+  if (fontResources instanceof PDFDict) {
+    for (const [key, value] of fontResources.entries()) {
+      const font = fontFor(value);
+      if (font) pageFonts.push({ name: key.decodeText(), font });
+    }
+  }
+  return { content, ops, textOps, runs, fonts: pageFonts };
 }
