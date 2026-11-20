@@ -1,14 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { pageSize, type PageSize } from "@/lib/pdf/render";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { openPdf, pageSize, thumbnailUrl, type PageSize } from "@/lib/pdf/render";
+import type { EditableRun, TextSession } from "@/lib/pdf/text-edit";
 import type { PdfFile } from "../kit/hooks";
 import type { PdfLabels } from "../kit/labels";
-import { CSS_FAMILY, inkBounds, isBoxed, moveItem, type BoxItem, type Item, type Styles, type Tool } from "./model";
+import {
+  CSS_FAMILY,
+  inkBounds,
+  isBoxed,
+  isReplace,
+  moveItem,
+  runCorners,
+  runFont,
+  runFrame,
+  type BoxItem,
+  type Item,
+  type Styles,
+  type Tool,
+} from "./model";
+import { backgroundAround } from "./sample";
 
 // One page of the editor: the rendered page with a layer on top where
 // items are drawn, created and moved. Everything is stored in points; the
 // layer converts pointer positions with the page's on-screen scale.
+//
+// With the "retext" tool the page's own text shows as runs that can be
+// clicked and rewritten in place. Once a rewrite is done the page image is
+// replaced by a render of the real output, so what is seen is what is saved.
 
 export interface PageCanvasProps {
   index: number;
@@ -30,6 +49,54 @@ export interface PageCanvasProps {
   onChange: (item: Item) => void;
   onRemove: (id: string) => void;
   onVisible: (index: number) => void;
+  /** The document's own text; null until it has been read. */
+  session: TextSession | null;
+  /** The run of this page being rewritten. */
+  runEditing: number | null;
+  onRunStart: (run: EditableRun) => void;
+  onRunInput: (run: EditableRun, text: string) => void;
+  /** Editing of `run` ended; `cancel` undoes what was typed. */
+  onRunEnd: (run: number, cancel: boolean) => void;
+  /** A run that cannot be rewritten was clicked. */
+  onRunLocked: () => void;
+  runLabels: { locked: string; none: string; editing: string };
+}
+
+/** Space around a run's box, in em, so the cover hides antialiased edges too. */
+const PAD = 0.08;
+
+interface Preview {
+  url: string;
+  /** The text of each rewritten run as drawn in this image. */
+  texts: Record<number, string>;
+}
+
+function placeCaret(element: HTMLElement, point: { x: number; y: number } | null) {
+  const selection = window.getSelection();
+  if (!selection) return;
+  let range: Range | null = null;
+  if (point) {
+    const doc = document as Document & {
+      caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+      caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    };
+    const position = doc.caretPositionFromPoint?.(point.x, point.y);
+    if (position) {
+      range = document.createRange();
+      range.setStart(position.offsetNode, position.offset);
+    } else {
+      range = doc.caretRangeFromPoint?.(point.x, point.y) ?? null;
+    }
+    if (range && !element.contains(range.startContainer)) range = null;
+  }
+  if (!range) {
+    range = document.createRange();
+    range.selectNodeContents(element);
+  }
+  range.collapse(true);
+  if (!point) range.setStart(element, element.childNodes.length);
+  selection.removeAllRanges();
+  selection.addRange(range);
 }
 
 type Drag =
@@ -49,6 +116,14 @@ export function PageCanvas(props: PageCanvasProps) {
   const [cssWidth, setCssWidth] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
   const onVisible = props.onVisible;
+  const { session, runEditing, runLabels } = props;
+  const image = useRef<HTMLImageElement>(null);
+  /** Where the user clicked a run, to put the caret there. */
+  const caret = useRef<{ x: number; y: number } | null>(null);
+  const cancelled = useRef(false);
+  const [covers, setCovers] = useState<Record<number, string>>({});
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const shown = useRef<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -96,9 +171,57 @@ export function PageCanvas(props: PageCanvasProps) {
     };
   }, [file, index, renderWidth]);
 
+  // The page's own text, read once the page has come near the viewport.
+  const replaced = items.filter(isReplace);
+  const wantRuns = session !== null && url !== null && (tool === "retext" || replaced.length > 0);
+  const runs = useMemo(() => (wantRuns && session ? session.runs(index) : null), [wantRuns, session, index]);
+
+  // Rewritten text is previewed by rendering the real output of this page.
+  const editsKey = JSON.stringify(replaced.map((r) => [r.run, r.text]));
+  const editingHere = runEditing !== null;
+  useEffect(() => {
+    if (!session || renderWidth === 0 || editsKey === "[]" || editingHere) return;
+    let live = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const list = JSON.parse(editsKey) as [number, string][];
+        const current = session.runs(index);
+        const { bytes } = await session.preview(
+          index,
+          list.map(([run, text]) => ({ run, original: current[run]?.text ?? "", text })),
+        );
+        if (!live) return;
+        const opened = await openPdf(bytes);
+        const next = await thumbnailUrl(opened.doc, 1, renderWidth);
+        void opened.close();
+        if (!live) {
+          URL.revokeObjectURL(next);
+          return;
+        }
+        if (shown.current) URL.revokeObjectURL(shown.current);
+        shown.current = next;
+        setPreview({ url: next, texts: Object.fromEntries(list) });
+      } catch {
+        // Without a preview the typed text stays drawn over a cover; saving reports real errors.
+      }
+    }, 150);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [session, editsKey, renderWidth, index, editingHere]);
+
+  useEffect(() => {
+    const holder = shown;
+    return () => {
+      if (holder.current) URL.revokeObjectURL(holder.current);
+    };
+  }, []);
+
   const width = size?.width ?? 595;
   const height = size?.height ?? 842;
   const scale = cssWidth > 0 ? cssWidth / width : 1;
+  const background = replaced.length > 0 && preview ? preview.url : url;
 
   const toPoint = (event: { clientX: number; clientY: number }): [number, number] => {
     const rect = layer.current!.getBoundingClientRect();
@@ -122,7 +245,24 @@ export function PageCanvas(props: PageCanvasProps) {
       capture();
       return;
     }
-    if (tool === "select" || (tool === "text" && hit?.kind === "text")) {
+    if (tool === "retext" && hit?.kind !== "text") {
+      const runId = target.closest<HTMLElement>("[data-run]")?.dataset.run;
+      const run = runId !== undefined && runs ? runs[Number(runId)] : undefined;
+      if (!run) return;
+      event.preventDefault();
+      if (!run.editable) {
+        props.onRunLocked();
+        return;
+      }
+      if (!(run.index in covers)) {
+        const colour = backgroundAround(image.current, runCorners(run), width);
+        setCovers((c) => ({ ...c, [run.index]: colour }));
+      }
+      caret.current = { x: event.clientX, y: event.clientY };
+      props.onRunStart(run);
+      return;
+    }
+    if (tool === "select" || ((tool === "text" || tool === "retext") && hit?.kind === "text")) {
       if (!hit) {
         props.onSelect(null);
         props.onEdit(null);
@@ -130,7 +270,7 @@ export function PageCanvas(props: PageCanvasProps) {
       }
       event.preventDefault();
       props.onSelect(hit.id);
-      if (tool === "text" && hit.kind === "text") {
+      if ((tool === "text" || tool === "retext") && hit.kind === "text") {
         props.onEdit(hit.id);
         return;
       }
@@ -217,7 +357,41 @@ export function PageCanvas(props: PageCanvasProps) {
   };
 
   const px = (v: number) => v * scale;
-  const shapes = items.filter((i) => i.kind !== "text" && i.kind !== "image");
+
+  // A cover over a run's own glyphs, in the colour around it.
+  const coverStyle = (run: EditableRun) => {
+    const frame = runFrame(run, scale, -PAD, run.ascent + PAD);
+    return {
+      left: 0,
+      top: 0,
+      width: (run.width + 2 * PAD) * frame.size,
+      height: (run.ascent - run.descent + 2 * PAD) * frame.size,
+      transform: frame.transform,
+      transformOrigin: "0 0",
+      background: covers[run.index] ?? "#ffffff",
+    };
+  };
+  // Text set on the run's baseline, at its size, slant and colour.
+  const runTextStyle = (run: EditableRun) => {
+    const font = runFont(run);
+    const frame = runFrame(run, scale, 0, font.metrics.ascent);
+    return {
+      left: 0,
+      top: 0,
+      transform: frame.transform,
+      transformOrigin: "0 0",
+      fontFamily: font.family,
+      fontWeight: font.weight,
+      fontStyle: font.style,
+      fontSize: frame.size,
+      lineHeight: font.metrics.ascent + font.metrics.descent,
+      color: run.color,
+      minWidth: run.width * frame.size,
+    };
+  };
+  const editingRun = runEditing !== null && runs ? (runs[runEditing] ?? null) : null;
+  const editingText = editingRun ? (replaced.find((r) => r.run === editingRun.index)?.text ?? editingRun.text) : "";
+  const shapes = items.filter((i) => i.kind !== "text" && i.kind !== "image" && i.kind !== "replace");
   const selected = items.find((i) => i.id === selectedId);
   const selectionBox = selected
     ? selected.kind === "ink"
@@ -231,16 +405,16 @@ export function PageCanvas(props: PageCanvasProps) {
   return (
     <div className="mx-auto w-full max-w-[1000px]">
       <div ref={box} data-page={index} className="relative w-full bg-white shadow-sm ring-1 ring-line" style={{ aspectRatio: `${width} / ${height}` }}>
-        {url ? (
+        {background ? (
           // eslint-disable-next-line @next/next/no-img-element -- a locally rendered page
-          <img src={url} alt={labels.thumbnailAlt(index + 1)} className="absolute inset-0 size-full select-none" draggable={false} />
+          <img ref={image} src={background} alt={labels.thumbnailAlt(index + 1)} className="absolute inset-0 size-full select-none" draggable={false} />
         ) : (
           <div className="absolute inset-0 animate-pulse bg-sunken" aria-hidden="true" />
         )}
         <div
           ref={layer}
           className="absolute inset-0 select-none"
-          style={{ touchAction: drawing ? "none" : "pan-x pan-y", cursor: tool === "text" ? "text" : drawing ? "crosshair" : "default" }}
+          style={{ touchAction: drawing && tool !== "retext" ? "none" : "pan-x pan-y", cursor: tool === "text" ? "text" : drawing && tool !== "retext" ? "crosshair" : "default" }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -269,6 +443,82 @@ export function PageCanvas(props: PageCanvasProps) {
               return <rect key={item.id} {...common} x={item.x} y={item.y} width={item.width} height={item.height} fill={item.color} />;
             })}
           </svg>
+
+          {runs
+            ? replaced.map((entry) => {
+                const run = runs[entry.run];
+                // Shown until the preview draws the new text itself.
+                if (!run || entry.run === runEditing || preview?.texts[entry.run] === entry.text) return null;
+                return (
+                  <div key={`cover-${entry.run}`} aria-hidden="true" className="pointer-events-none">
+                    <div className="absolute" style={coverStyle(run)} />
+                    <div className="absolute whitespace-pre" style={runTextStyle(run)}>
+                      {entry.text}
+                    </div>
+                  </div>
+                );
+              })
+            : null}
+
+          {tool === "retext" && runs
+            ? runs.map((run) => {
+                if (run.index === runEditing) return null;
+                const frame = runFrame(run, scale, -PAD, run.ascent + PAD);
+                return (
+                  <div
+                    key={`run-${run.index}`}
+                    data-run={run.index}
+                    title={run.editable ? undefined : runLabels.locked}
+                    className={`absolute rounded-[1px] ${run.editable ? "cursor-text outline-1 outline-cobalt/30 outline-dashed hover:bg-cobalt/10 hover:outline-cobalt hover:outline-solid" : "cursor-not-allowed"}`}
+                    style={{
+                      left: 0,
+                      top: 0,
+                      width: (run.width + 2 * PAD) * frame.size,
+                      height: (run.ascent - run.descent + 2 * PAD) * frame.size,
+                      transform: frame.transform,
+                      transformOrigin: "0 0",
+                    }}
+                  />
+                );
+              })
+            : null}
+
+          {editingRun ? (
+            <>
+              <div aria-hidden="true" className="pointer-events-none absolute" style={coverStyle(editingRun)} />
+              <div
+                key={`edit-${editingRun.index}`}
+                contentEditable="plaintext-only"
+                suppressContentEditableWarning
+                role="textbox"
+                aria-label={runLabels.editing}
+                spellCheck={false}
+                className="absolute whitespace-pre outline-2 outline-offset-2 outline-cobalt"
+                style={{ ...runTextStyle(editingRun), background: covers[editingRun.index] ?? "#ffffff", outlineStyle: "dashed" }}
+                ref={(element) => {
+                  if (element && document.activeElement !== element) {
+                    element.innerText = editingText;
+                    element.focus();
+                    placeCaret(element, caret.current);
+                    caret.current = null;
+                  }
+                }}
+                onInput={(event) => props.onRunInput(editingRun, (event.currentTarget.innerText ?? "").replace(/\n/g, " "))}
+                onBlur={() => {
+                  const cancel = cancelled.current;
+                  cancelled.current = false;
+                  props.onRunEnd(editingRun.index, cancel);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === "Escape") {
+                    event.preventDefault();
+                    cancelled.current = event.key === "Escape";
+                    event.currentTarget.blur();
+                  }
+                }}
+              />
+            </>
+          ) : null}
 
           {items.map((item) => {
             if (item.kind === "image") {
@@ -357,6 +607,7 @@ export function PageCanvas(props: PageCanvasProps) {
       </div>
       <p className="mt-1.5 text-center text-sm tabular-nums text-ink-3">
         {labels.page(index + 1)} / {file.pageCount}
+        {tool === "retext" && runs && runs.length === 0 ? <span className="block text-ink-2">{runLabels.none}</span> : null}
       </p>
     </div>
   );

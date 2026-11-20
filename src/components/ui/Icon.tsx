@@ -100,6 +100,7 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   pointer: <path d="M5 3l14 8-6 2-2 6z" />,
+  "text-edit": <path d="M3.5 7V5h10v2M8.5 5v13M6.5 18h4M16 7.5h4M16 18.5h4M18 7.5v11" />,
   shield: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />,
   chart: <path d="M4 20V4M4 20h16M8 16c2 0 2.5-9 4.5-9s2.5 9 4.5 9" />,
   sparkle: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />,

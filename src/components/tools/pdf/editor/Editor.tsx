@@ -9,6 +9,7 @@ import { HIGHLIGHT_COLOURS } from "@/lib/pdf/edit-style";
 import { loadTextOps } from "@/lib/pdf/lazy";
 import { readImageInfo } from "@/lib/pdf/image-info";
 import { pageSize } from "@/lib/pdf/render";
+import type { EditableRun, TextSession } from "@/lib/pdf/text-edit";
 import { ColorChoice, Slider } from "../kit/controls";
 import { errorMessage, outputName, readFile, sniff, toEmbeddableImage } from "../kit/files";
 import { useJob, type PdfFile } from "../kit/hooks";
@@ -22,7 +23,7 @@ const TEXT_COLOURS = ["#111111", "#1f3a93", "#b3261e", "#1d6f47"] as const;
 
 const T = {
   tr: {
-    tools: { select: "Seç ve taşı", text: "Metin", ink: "Çizim", rect: "Dikdörtgen", highlight: "Vurgula", whiteout: "Beyaz kutu" } as Record<Tool, string>,
+    tools: { select: "Seç ve taşı", retext: "Metni düzenle", text: "Metin ekle", ink: "Çizim", rect: "Dikdörtgen", highlight: "Vurgula", whiteout: "Beyaz kutu" } as Record<Tool, string>,
     image: "Görsel ekle",
     signature: "İmza ekle",
     placeAgain: "İmzayı yeniden yerleştir",
@@ -42,6 +43,8 @@ const T = {
     width: "Kalınlık",
     hints: {
       select: "Bir öğeye tıklayıp sürükleyerek taşıyın; köşedeki tutamaçla boyutlandırın. Metni düzenlemek için çift tıklayın.",
+      retext:
+        "Değiştirmek istediğiniz metne tıklayıp yazın; Enter ya da dışarı tıklamak bitirir, Esc vazgeçer. Silmek için içini boşaltın. Belgenin yazı tipinde olmayan harfler benzer bir yazı tipiyle yazılır.",
       text: "Sayfada metin eklemek istediğiniz yere tıklayın ve yazın.",
       ink: "Sayfa üzerinde sürükleyerek çizin.",
       rect: "Çerçeve çizmek için sürükleyin.",
@@ -51,14 +54,19 @@ const T = {
     signHint: "'İmza ekle' ile imzanızı oluşturun, sonra sayfada sürükleyip köşesinden boyutlandırın.",
     save: "Kaydet ve indir",
     nothing: "Henüz bir şey eklenmedi.",
-    count: (n: number) => `${n} öğe eklendi`,
+    count: (n: number) => `${n} değişiklik`,
+    textLoading: "Belgedeki metinler okunuyor…",
+    textError: "Bu dosyadaki metinler okunamadı. Yeni metin ekleyebilir ya da eskisini beyaz kutuyla kapatabilirsiniz.",
+    locked: "Bu metin düzenlenemiyor (yazı tipi desteklenmiyor). Beyaz kutuyla kapatıp üzerine yazabilirsiniz.",
+    noText: "Bu sayfada düzenlenebilir metin yok; taranmış bir sayfa olabilir.",
+    editingLabel: "Sayfadaki metin",
     whiteoutNote: "Beyaz kutunun altındaki metin dosyada kalır; gizli bilgiyi kapatıyorsanız sonra güçlü sıkıştırmayla sayfaları görsele çevirin.",
     edited: "duzenlendi",
     signed: "imzali",
     imageError: "Görsel eklenemedi.",
   },
   en: {
-    tools: { select: "Select and move", text: "Text", ink: "Draw", rect: "Rectangle", highlight: "Highlight", whiteout: "White box" } as Record<Tool, string>,
+    tools: { select: "Select and move", retext: "Edit text", text: "Add text", ink: "Draw", rect: "Rectangle", highlight: "Highlight", whiteout: "White box" } as Record<Tool, string>,
     image: "Add image",
     signature: "Add signature",
     placeAgain: "Place signature again",
@@ -78,6 +86,8 @@ const T = {
     width: "Width",
     hints: {
       select: "Click an item and drag to move it; resize it with the corner handle. Double-click text to edit it.",
+      retext:
+        "Click the text you want to change and type; Enter or clicking elsewhere finishes, Esc cancels. Empty it to delete it. Letters the document's font lacks are written in a similar font.",
       text: "Click where you want to add text on the page, then type.",
       ink: "Drag on the page to draw.",
       rect: "Drag to draw a frame.",
@@ -87,7 +97,12 @@ const T = {
     signHint: "Create your signature with 'Add signature', then drag it on the page and resize it from its corner.",
     save: "Save and download",
     nothing: "Nothing has been added yet.",
-    count: (n: number) => `${n} ${n === 1 ? "item" : "items"} added`,
+    count: (n: number) => `${n} ${n === 1 ? "change" : "changes"}`,
+    textLoading: "Reading the document's text…",
+    textError: "The text in this file could not be read. You can still add text, or cover the old text with a white box.",
+    locked: "This text cannot be edited (its font is not supported). Cover it with a white box and type over it.",
+    noText: "No editable text on this page; it may be a scan.",
+    editingLabel: "Text on the page",
     whiteoutNote: "Text under a white box stays in the file; if you are hiding private information, turn the pages into images afterwards with strong compression.",
     edited: "edited",
     signed: "signed",
@@ -95,14 +110,16 @@ const T = {
   },
 };
 
-const ICONS: Record<Tool, IconName> = { select: "pointer", text: "type", ink: "pen", rect: "square", highlight: "highlighter", whiteout: "eraser" };
+const ICONS: Record<Tool, IconName> = { select: "pointer", retext: "text-edit", text: "type", ink: "pen", rect: "square", highlight: "highlighter", whiteout: "eraser" };
+
+type OwnText = { status: "loading" } | { status: "ready"; session: TextSession } | { status: "error" };
 
 export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile; labels: PdfLabels; locale: Locale; mode: "edit" | "sign"; onReset: () => void }) {
   const t = T[locale];
-  const tools: Tool[] = mode === "edit" ? ["select", "text", "ink", "rect", "highlight", "whiteout"] : ["select", "text"];
+  const tools: Tool[] = mode === "edit" ? ["select", "retext", "text", "ink", "rect", "highlight", "whiteout"] : ["select", "text"];
   const [items, setItems] = useState<Item[]>([]);
   const [past, setPast] = useState<Item[][]>([]);
-  const [tool, setTool] = useState<Tool>(mode === "edit" ? "text" : "select");
+  const [tool, setTool] = useState<Tool>(mode === "edit" ? "retext" : "select");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [styles, setStyles] = useState<Styles>({
@@ -115,6 +132,10 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
   const [signing, setSigning] = useState(false);
   const [signature, setSignature] = useState<Signature | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [own, setOwn] = useState<OwnText>({ status: "loading" });
+  const [runEditing, setRunEditing] = useState<{ page: number; run: number } | null>(null);
+  /** Whether the run being edited has been typed in yet (and an undo step taken). */
+  const runBegun = useRef(false);
   const job = useJob<Uint8Array>(mode === "edit" ? "edit-pdf" : "sign-pdf", labels);
   const ids = useRef(0);
   const urls = useRef(new Map<Uint8Array, string>());
@@ -124,6 +145,21 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
     const held = urls.current;
     return () => held.forEach((url) => URL.revokeObjectURL(url));
   }, []);
+
+  // The document's own text is read with the editing code, which the tool preloads.
+  useEffect(() => {
+    if (mode !== "edit") return;
+    let live = true;
+    loadTextOps()
+      .then((ops) => ops.openTextSession({ bytes: file.bytes, password: file.password }, ops.fetchFont))
+      .then(
+        (session) => live && setOwn({ status: "ready", session }),
+        () => live && setOwn({ status: "error" }),
+      );
+    return () => {
+      live = false;
+    };
+  }, [file, mode]);
 
   const newId = () => `e${(ids.current += 1)}`;
   const imageUrl = (bytes: Uint8Array) => {
@@ -170,6 +206,38 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
     setEditingId(null);
     resetJob();
   };
+  /** Ends rewriting a run: Esc undoes what was typed, and a run typed back to its old text is dropped. */
+  const finishRun = (page: number, run: number, cancel: boolean) => {
+    if (cancel && runBegun.current) undo();
+    else setItems((list) => list.filter((i) => !(i.kind === "replace" && i.page === page && i.run === run && i.text === i.original)));
+    runBegun.current = false;
+  };
+  const startRun = (page: number, run: EditableRun) => {
+    edit(null);
+    setSelectedId(null);
+    setProblem(null);
+    if (runEditing) finishRun(runEditing.page, runEditing.run, false);
+    runBegun.current = false;
+    setRunEditing({ page, run: run.index });
+  };
+  const typeRun = (page: number, run: EditableRun, text: string) => {
+    if (!runBegun.current) {
+      begin();
+      runBegun.current = true;
+    }
+    const id = newId();
+    setItems((list) =>
+      list.some((i) => i.kind === "replace" && i.page === page && i.run === run.index)
+        ? list.map((i) => (i.kind === "replace" && i.page === page && i.run === run.index ? { ...i, text } : i))
+        : [...list, { id, kind: "replace", page, run: run.index, original: run.text, text }],
+    );
+  };
+  const endRun = (page: number, run: number, cancel: boolean) => {
+    if (!runEditing || runEditing.page !== page || runEditing.run !== run) return;
+    finishRun(page, run, cancel);
+    setRunEditing(null);
+  };
+
   const deleteSelected = () => {
     if (!selectedId) return;
     begin();
@@ -297,6 +365,8 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
       onClick={() => {
         setTool(value);
         edit(null);
+        setProblem(null);
+        if (runEditing) endRun(runEditing.page, runEditing.run, false);
         if (value !== "select") setSelectedId(null);
       }}
     >
@@ -358,7 +428,15 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
       {tool === "highlight" ? (
         <ColorChoice legend={t.colour} value={styles.highlight.color} onChange={(color) => setStyles((s) => ({ ...s, highlight: { color } }))} colors={HIGHLIGHT_COLOURS} names={t.highlightNames} customLabel={t.custom} />
       ) : null}
-      <p className="text-sm text-ink-3">{mode === "sign" && tool === "select" && !signature ? t.signHint : t.hints[tool]}</p>
+      <p className="text-sm text-ink-3">
+        {mode === "sign" && tool === "select" && !signature
+          ? t.signHint
+          : tool === "retext" && own.status === "loading"
+            ? t.textLoading
+            : tool === "retext" && own.status === "error"
+              ? t.textError
+              : t.hints[tool]}
+      </p>
       {problem ? <p className="text-sm text-danger">{problem}</p> : null}
     </>
   );
@@ -436,6 +514,13 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
               onChange={change}
               onRemove={remove}
               onVisible={setCurrent}
+              session={own.status === "ready" ? own.session : null}
+              runEditing={runEditing?.page === index ? runEditing.run : null}
+              onRunStart={(run) => startRun(index, run)}
+              onRunInput={(run, text) => typeRun(index, run, text)}
+              onRunEnd={(run, cancel) => endRun(index, run, cancel)}
+              onRunLocked={() => setProblem(t.locked)}
+              runLabels={{ locked: t.locked, none: t.noText, editing: t.editingLabel }}
             />
           ))}
         </div>

@@ -9,3 +9,13 @@ export const LINE_HEIGHT = 1.2;
  * editor previews them with `mix-blend-mode: multiply`, which matches.
  */
 export const HIGHLIGHT_COLOURS = ["#ffe45c", "#a7f3a0", "#ffb3d9", "#9fd8ff"] as const;
+
+/**
+ * Ascent and descent (em) that browsers use for the editor's fonts (Arimo,
+ * Tinos), from their hhea tables. The editor sets a line box of exactly
+ * this height so it knows where the baseline is; a test checks the files.
+ */
+export const CSS_FONT_METRICS = {
+  sans: { ascent: 1854 / 2048, descent: 434 / 2048 },
+  serif: { ascent: 1825 / 2048, descent: 443 / 2048 },
+} as const;

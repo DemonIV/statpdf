@@ -4,6 +4,7 @@ import { baselineOffset, FontSet, fontFile, type FontFamily, type FontLoader } f
 import { readImageInfo } from "./images";
 import { LINE_HEIGHT } from "./edit-style";
 import type { SourceFile } from "./pages";
+import { replaceRuns, type RunEdit } from "./content/replace";
 
 export { HIGHLIGHT_COLOURS, LINE_HEIGHT } from "./edit-style";
 
@@ -67,25 +68,48 @@ export interface ImageItem extends Boxed {
   bytes: Uint8Array;
 }
 
-export type EditItem = TextItem | RectItem | HighlightItem | WhiteoutItem | InkItem | ImageItem;
+/** Existing text rewritten in place: one run of a page, as the text session numbers them. */
+export interface ReplaceItem extends Placed {
+  kind: "replace";
+  run: number;
+  /** The run's text as the editor read it. */
+  original: string;
+  /** The new text; empty deletes the run. */
+  text: string;
+}
+
+export type EditItem = TextItem | RectItem | HighlightItem | WhiteoutItem | InkItem | ImageItem | ReplaceItem;
 
 const colour = (hex: string) => {
   const { r, g, b } = hexColor(hex);
   return rgb(r, g, b);
 };
 
-/** Draws `items` in order (later items on top) and returns the new file. */
+/**
+ * Rewrites existing text first, then draws `items` in order (later items on
+ * top), and returns the new file.
+ */
 export async function applyEdits(file: SourceFile, items: EditItem[], fonts: FontLoader): Promise<Uint8Array> {
   const doc = await loadPdf(file.bytes, file);
   const pages = doc.getPages();
   const fontSet = new FontSet(doc, fonts);
   const images = new Map<Uint8Array, PDFImage>();
 
+  const replacements = new Map<number, RunEdit[]>();
+  for (const item of items) {
+    if (item.kind !== "replace") continue;
+    if (!pages[item.page]) throw new RangeError(`No page ${item.page}`);
+    replacements.set(item.page, [...(replacements.get(item.page) ?? []), { run: item.run, original: item.original, text: item.text }]);
+  }
+  for (const [index, edits] of replacements) await replaceRuns(pages[index], edits, fontSet);
+
   for (const item of items) {
     const page = pages[item.page];
     if (!page) throw new RangeError(`No page ${item.page}`);
     const view = pageView(page);
     switch (item.kind) {
+      case "replace":
+        break;
       case "text": {
         const { font, metrics } = await fontSet.get(fontFile(item.family, item.bold));
         const first = baselineOffset(metrics, item.size, LINE_HEIGHT);

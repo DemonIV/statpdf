@@ -1,6 +1,7 @@
 import { rgb } from "@cantoo/pdf-lib";
 import { describe, expect, it } from "vitest";
 import { applyEdits, LINE_HEIGHT, type EditItem } from "./edit";
+import { CSS_FONT_METRICS } from "./edit-style";
 import { baselineOffset, verticalMetrics } from "./fonts";
 import { colourName, fixture, fontBytes, makePdf, pageTexts, renderPage, textOnScreen } from "./test-utils";
 
@@ -26,6 +27,16 @@ describe("text", () => {
       expect(first.y).toBeCloseTo(100 + baselineOffset(metrics, 20, LINE_HEIGHT), 2);
       expect(second.y - first.y).toBeCloseTo(LINE_HEIGHT * 20, 2);
       expect(first.angle).toBeCloseTo(0, 6);
+    }
+  });
+
+  it("knows the vertical metrics the editor's fonts have in browsers", async () => {
+    for (const [family, files] of [["sans", ["Arimo-Regular", "Arimo-Bold"]], ["serif", ["Tinos-Regular", "Tinos-Bold"]]] as const) {
+      for (const file of files) {
+        const metrics = verticalMetrics(await fontBytes(file));
+        expect(metrics.ascent).toBeCloseTo(CSS_FONT_METRICS[family].ascent, 6);
+        expect(metrics.descent).toBeCloseTo(CSS_FONT_METRICS[family].descent, 6);
+      }
     }
   });
 
