@@ -31,7 +31,7 @@ export function absoluteUrl(path: string): string {
 export const CONTENT_UPDATED = "2026-11-17";
 
 /** Date the privacy policy, cookie policy and terms were last changed. */
-export const LEGAL_UPDATED = "2026-11-17";
+export const LEGAL_UPDATED = "2026-12-09";
 
 /**
  * Who runs the site, as named in the privacy policy (the "data controller"

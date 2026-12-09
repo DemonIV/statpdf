@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { IS_APP } from "@/lib/app/target";
 import { publicEnv } from "@/lib/env";
 import { ogLocales, otherLocale, xDefaultLocale, type Locale } from "@/lib/i18n/config";
 import { getUi } from "@/lib/i18n/ui";
@@ -36,6 +37,9 @@ export function rootMetadata(locale: Locale): Metadata {
 
 /** Browser chrome follows the paper colour of the light and dark themes. */
 export const rootViewport: Viewport = {
+  // The iOS app draws edge to edge and keeps clear of the notch with
+  // env(safe-area-inset-*) (see html[data-app] in globals.css).
+  ...(IS_APP ? { viewportFit: "cover" as const } : {}),
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f6f8fb" },
     { media: "(prefers-color-scheme: dark)", color: "#0f1828" },

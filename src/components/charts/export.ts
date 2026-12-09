@@ -1,3 +1,4 @@
+import { downloadBlob } from "@/lib/download";
 import { LIGHT } from "./palette";
 
 // Turns an on-screen chart into a standalone SVG or PNG file: theme
@@ -28,14 +29,7 @@ function serialize(svg: SVGSVGElement): { markup: string; width: number; height:
 }
 
 function save(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(blob, fileName);
 }
 
 export async function downloadChart(svg: SVGSVGElement, format: "svg" | "png", fileName: string): Promise<void> {

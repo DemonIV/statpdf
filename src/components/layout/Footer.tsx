@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { CookiePrefsButton } from "@/components/analytics/ConsentBanner";
+import { AppAccount } from "@/components/paywall/AppStatus";
 import { getToolContent } from "@/content/tools";
+import { IS_APP } from "@/lib/app/target";
 import { hasGoogleTags } from "@/lib/env";
 import type { Locale } from "@/lib/i18n/config";
 import { routePath, toolPath } from "@/lib/i18n/routes";
@@ -54,7 +56,8 @@ export function Footer({ locale }: { locale: Locale }) {
     { href: routePath("about", locale), label: ui.footer.about },
     { href: routePath("contact", locale), label: ui.footer.contact },
     { href: routePath("privacy", locale), label: ui.footer.privacy },
-    { href: routePath("cookies", locale), label: ui.footer.cookies },
+    // The app stores no cookies; its privacy policy covers what it keeps.
+    ...(IS_APP ? [] : [{ href: routePath("cookies", locale), label: ui.footer.cookies }]),
     { href: routePath("terms", locale), label: ui.footer.terms },
   ];
 
@@ -113,6 +116,8 @@ export function Footer({ locale }: { locale: Locale }) {
             </ul>
           </nav>
         </div>
+
+        {IS_APP ? <AppAccount locale={locale} /> : null}
 
         <p className="mt-6 text-sm text-ink-3">
           © {CONTENT_UPDATED.slice(0, 4)} {SITE_NAME}. {ui.footer.rights}

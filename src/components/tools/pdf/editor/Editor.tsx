@@ -447,7 +447,7 @@ export function Editor({ file, labels, locale, mode, onReset }: { file: PdfFile;
     <>
       <style>{FONT_FACES}</style>
       <div className="rounded-lg border border-line bg-surface">
-        <div className="sticky top-0 z-20 space-y-3 rounded-t-lg border-b border-line bg-surface/95 p-2 backdrop-blur sm:p-4">
+        <div className="sticky top-[var(--safe-top)] z-20 space-y-3 rounded-t-lg border-b border-line bg-surface/95 p-2 backdrop-blur sm:p-4">
           <div className="flex items-center gap-1 overflow-x-auto sm:flex-wrap sm:gap-1.5 sm:overflow-visible [&>*]:shrink-0">
             {tools.map(toolButton)}
             <span className="mx-1 hidden h-6 w-px bg-line sm:block" aria-hidden="true" />

@@ -86,6 +86,35 @@
 }
 
 @layer base {
+  /* Distance from the top of the screen to the first usable pixel: the
+     notch or status bar in the iOS app, nothing on the website. Sticky
+     elements use it as their top. */
+  :root {
+    --safe-top: 0px;
+  }
+
+  /* The iOS app draws edge to edge (viewport-fit=cover). Content keeps clear
+     of the notch, the home indicator and rounded corners, and a strip of
+     paper hides what scrolls under the status bar. */
+  html[data-app] {
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  html[data-app] body {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html[data-app] body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--paper);
+    z-index: 60;
+  }
+
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;

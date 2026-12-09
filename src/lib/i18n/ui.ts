@@ -1,3 +1,4 @@
+import { IS_APP } from "@/lib/app/target";
 import type { PdfGroup, StatsGroup } from "@/lib/tools/registry";
 import type { Locale } from "./config";
 
@@ -98,8 +99,8 @@ const tr = {
     experimental: "Deneysel",
     experimentalNote:
       "Bu araç deneyseldir. Sonuç dosyanın yapısına göre değişebilir; aşağıdaki sınırları okuyun.",
-    privacyStats: "Girdiğiniz veriler tarayıcınızdan çıkmaz.",
-    privacyPdf: "Dosyanız sunucuya yüklenmez; işlem tarayıcınızda yapılır.",
+    privacyStats: IS_APP ? "Girdiğiniz veriler cihazınızdan çıkmaz." : "Girdiğiniz veriler tarayıcınızdan çıkmaz.",
+    privacyPdf: IS_APP ? "Dosyanız hiçbir yere yüklenmez; işlem cihazınızda yapılır." : "Dosyanız sunucuya yüklenmez; işlem tarayıcınızda yapılır.",
     free: "Ücretsiz, kayıt gerekmez",
     howTo: "Nasıl kullanılır",
     faq: "Sık sorulan sorular",
@@ -137,7 +138,7 @@ const tr = {
     cookies: "Çerez politikası",
     terms: "Kullanım koşulları",
     cookiePrefs: "Çerez tercihleri",
-    note: "Dosyalar ve veriler tarayıcınızda işlenir; sunucuya yüklenmez.",
+    note: IS_APP ? "Dosyalar ve veriler cihazınızda işlenir; hiçbir yere yüklenmez." : "Dosyalar ve veriler tarayıcınızda işlenir; sunucuya yüklenmez.",
     rights: "Tüm hakları saklıdır.",
   },
   consent: {
@@ -265,8 +266,8 @@ const en: Ui = {
     experimental: "Experimental",
     experimentalNote:
       "This tool is experimental. Results depend on how the file is built; read the limits below.",
-    privacyStats: "The data you enter never leaves your browser.",
-    privacyPdf: "Your file is not uploaded; it is processed in your browser.",
+    privacyStats: IS_APP ? "The data you enter never leaves your device." : "The data you enter never leaves your browser.",
+    privacyPdf: IS_APP ? "Your file is not uploaded anywhere; it is processed on your device." : "Your file is not uploaded; it is processed in your browser.",
     free: "Free, no sign-up",
     howTo: "How to use it",
     faq: "Frequently asked questions",
@@ -304,7 +305,7 @@ const en: Ui = {
     cookies: "Cookie policy",
     terms: "Terms of use",
     cookiePrefs: "Cookie preferences",
-    note: "Files and data are processed in your browser and are never uploaded.",
+    note: IS_APP ? "Files and data are processed on your device and are never uploaded." : "Files and data are processed in your browser and are never uploaded.",
     rights: "All rights reserved.",
   },
   consent: {

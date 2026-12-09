@@ -1,8 +1,11 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { isDataEdit, useGateActions } from "@/components/paywall/context";
+import { ResultGate } from "@/components/paywall/ResultGate";
 import { Icon } from "@/components/ui/Icon";
 import { trackCopy } from "@/lib/analytics";
+import { IS_APP } from "@/lib/app/target";
 import { apaHtml, apaPlain, type ApaText } from "@/lib/apa";
 import { copyRich, tableClipboard } from "./clipboard";
 import type { KitLabels } from "./labels";
@@ -26,17 +29,37 @@ export function ToolShell({
   output: ReactNode | null;
 }) {
   const headingId = useId();
+  // The app's paywall needs to know when sample data is loaded and when the
+  // user types data of their own; on the website there is no gate.
+  const gate = useGateActions();
   return (
     <div>
-      <div className="no-print rounded-lg border border-line bg-surface p-4 sm:p-5">
+      <div
+        className="no-print rounded-lg border border-line bg-surface p-4 sm:p-5"
+        onChangeCapture={gate ? (event) => (isDataEdit(event.target) ? gate.edit() : undefined) : undefined}
+      >
         <div className="mb-4 flex flex-wrap items-end gap-3">
           {toolbar ? <div className="min-w-0 flex-1">{toolbar}</div> : <div className="flex-1" />}
           <div className="flex gap-2">
-            <button type="button" className="btn btn-quiet btn-sm" onClick={onExample}>
+            <button
+              type="button"
+              className="btn btn-quiet btn-sm"
+              onClick={() => {
+                gate?.example();
+                onExample();
+              }}
+            >
               <Icon name="sparkle" size={16} />
               {labels.example}
             </button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onClear}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                gate?.edit();
+                onClear();
+              }}
+            >
               <Icon name="trash" size={16} />
               {labels.clear}
             </button>
@@ -50,14 +73,15 @@ export function ToolShell({
           <h2 id={headingId} className="text-[1.75rem]">
             {labels.results}
           </h2>
-          {output ? (
+          {/* The iOS web view has no print dialog. */}
+          {output && !IS_APP ? (
             <button type="button" className="btn btn-ghost btn-sm no-print" onClick={() => window.print()}>
               <Icon name="print" size={16} />
               {labels.print}
             </button>
           ) : null}
         </div>
-        {output ?? <EmptyState labels={labels} />}
+        {output ? IS_APP ? <ResultGate kind="stats">{output}</ResultGate> : output : <EmptyState labels={labels} />}
       </section>
     </div>
   );

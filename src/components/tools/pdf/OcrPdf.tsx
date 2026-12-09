@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ResultGate } from "@/components/paywall/ResultGate";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
+import { copyPlain } from "@/components/tools/kit/clipboard";
 import { Choice } from "@/components/tools/kit/fields";
 import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
+import { IS_APP } from "@/lib/app/target";
 import { trackCopy } from "@/lib/analytics";
 import { readImageInfo } from "@/lib/pdf/image-info";
 import { createOcr, type OcrEngine, type OcrLanguage } from "@/lib/pdf/ocr";
@@ -131,16 +134,30 @@ function Recognizer({
   const name = baseName(source?.name ?? file.name);
   const result = job.state.status === "done" ? job.state.result : null;
   const copy = async () => {
-    if (!result) return;
-    try {
-      await navigator.clipboard.writeText(result.text);
-      trackCopy("ocr-pdf", "table");
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // The text stays selectable below.
-    }
+    // If the clipboard refuses, the text stays selectable below.
+    if (!result || !(await copyPlain(result.text))) return;
+    trackCopy("ocr-pdf", "table");
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
+
+  const textView = (text: string) =>
+    text.replace(/---[^\n]*---/g, "").trim() ? (
+      <ToolCard>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-sans text-base font-semibold tracking-normal">{t.text}</h2>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => void copy()}>
+            <Icon name={copied ? "check" : "copy"} size={16} />
+            {copied ? t.copied : t.copy}
+          </button>
+        </div>
+        <p className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-paper p-4 text-[0.9375rem] leading-relaxed">{text}</p>
+      </ToolCard>
+    ) : (
+      <Notice tone="warn">
+        <p>{t.nothing}</p>
+      </Notice>
+    );
 
   return (
     <>
@@ -192,22 +209,8 @@ function Recognizer({
             locale={locale}
             onStartOver={onReset}
           />
-          {result.text.replace(/---[^\n]*---/g, "").trim() ? (
-            <ToolCard>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-sans text-base font-semibold tracking-normal">{t.text}</h2>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => void copy()}>
-                  <Icon name={copied ? "check" : "copy"} size={16} />
-                  {copied ? t.copied : t.copy}
-                </button>
-              </div>
-              <p className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-paper p-4 text-[0.9375rem] leading-relaxed">{result.text}</p>
-            </ToolCard>
-          ) : (
-            <Notice tone="warn">
-              <p>{t.nothing}</p>
-            </Notice>
-          )}
+          {/* The text is the same result as the files above: one paywall covers both. */}
+          {IS_APP ? <ResultGate kind="file" quiet>{textView(result.text)}</ResultGate> : textView(result.text)}
         </>
       ) : null}
     </>

@@ -178,6 +178,8 @@ Her adımın sonunda site derlenir ve çalışır durumdadır.
 
 ## Bu planın dışında (sonraki aşamalar)
 
+- **Yapıldı (2026-12-09): iOS uygulaması.** Aynı kod Capacitor ile App Store uygulaması olarak derlenir; ücretsiz indirme, bir ücretsiz kullanım hakkı, ardından 149,99 TL'lik tek seferlik uygulama içi satın alma. Site ücretsiz kalır. Ayrıntılar: [`APP_STORE.md`](APP_STORE.md).
+
 - Gelir: AdSense'in açılması ve yerleşim ayarı, premium (reklamsız, toplu işlem), üyelik, ödeme (iyzico/Stripe)
 - Sunucu tarafı Office dönüşümleri (Word/Excel/PowerPoint ↔ PDF)
 - SPSS benzeri veri seti çalışma alanı (dosya yükle → değişken seç → analiz çalıştır)

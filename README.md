@@ -4,6 +4,7 @@ Akademik düzeyde istatistik hesaplayıcıları ile tarayıcıda çalışan PDF 
 
 - **35 istatistik aracı:** t-testleri, ANOVA, parametrik olmayan testler, korelasyon ve regresyon, güvenirlik, örneklem büyüklüğü ve güç, dağılım tabloları. Her sonuç APA 7 biçiminde hazır bir rapor cümlesi ve indirilebilir SVG/PNG grafiklerle gelir. Hesap motoru bağımlılıksızdır ve SciPy ile karşılaştırılarak test edilir.
 - **20 PDF aracı:** birleştir, böl, düzenle (PDF'teki metni yerinde değiştirme dahil), döndür, kırp, sıkıştır, şifrele, imzala, filigran, sayfa numarası, PDF↔görsel, PDF→metin, PDF→Word ve OCR. **Dosyalar sunucuya yüklenmez;** bütün işlemler kullanıcının tarayıcısında yapılır.
+- **iOS uygulaması:** aynı kod, Capacitor ile App Store'a hazır bir uygulama olarak da derlenir. Uygulama ücretsiz indirilir; her kullanıcının bir ücretsiz kullanım hakkı vardır, sonrasında sonuçlar 149,99 TL'lik tek seferlik uygulama içi satın almayla açılır. Web sitesi ücretsiz kalır. Ayrıntılar ve yayın adımları: [`docs/APP_STORE.md`](docs/APP_STORE.md).
 - **SEO ve gelir altyapısı:** her sayfa için özgün başlık ve açıklama, canonical, `hreflang`, JSON-LD, site haritası, otomatik Open Graph görselleri, Google Analytics 4, Google Ads dönüşümü, AdSense reklam alanları ve Consent Mode v2 ile çerez onayı.
 
 Onaylı proje planı: [`docs/PLAN.md`](docs/PLAN.md).
@@ -12,6 +13,7 @@ Onaylı proje planı: [`docs/PLAN.md`](docs/PLAN.md).
 
 - Node.js 20.9 veya üstü (geliştirmede Node 22 kullanıldı) ve npm.
 - Python 3 yalnızca test referans verilerini yeniden üretmek için gerekir (bkz. [Testler](#testler)).
+- iOS uygulaması için ayrıca bir Mac, güncel Xcode ve Node.js 24 (Capacitor komut satırı aracı) gerekir.
 
 ## Kurulum
 
@@ -46,6 +48,10 @@ Türkçe site <http://localhost:3000>, İngilizce site <http://localhost:3000/en
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript denetimi |
 | `npm run copy-assets` | `public/vendor/` klasörünü yeniden oluşturur |
+| `npm run build:app` | iOS uygulamasının statik derlemesi (`out/`); `-- --mock` ile tarayıcıda denemek için sahte mağazalı test derlemesi |
+| `npm run cap:sync` | `out/` klasörünü ve eklentileri Xcode projesine (`ios/`) aktarır (Node 24 gerekir) |
+| `npm run cap:open` | Xcode projesini açar (yalnızca Mac) |
+| `npm run preview:app` | `out/` klasörünü iOS uygulamasının yönlendirmesiyle <http://localhost:4321> adresinde sunar |
 
 ## Ortam değişkenleri
 
@@ -67,6 +73,7 @@ Bütün ayarlar `NEXT_PUBLIC_*` değişkenleridir ve `.env.example` dosyasında 
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, `NEXT_PUBLIC_BING_SITE_VERIFICATION`, `NEXT_PUBLIC_YANDEX_SITE_VERIFICATION` | Arama motoru doğrulama meta etiketleri (yalnızca `content` değeri) | Search Console, Bing Webmaster Tools, Yandex Webmaster |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | İletişim sayfasında ve gizlilik politikasında gösterilen e-posta | — |
 | `NEXT_PUBLIC_OPERATOR_NAME`, `NEXT_PUBLIC_OPERATOR_ADDRESS` | Gizlilik politikasında "veri sorumlusu" olarak yazılacak ad/unvan ve adres (KVKK ve GDPR bunu ister). Ad boşsa site adı kullanılır. | — |
+| `NEXT_PUBLIC_IOS_APP` | Uygulama App Store'da yayımlandığında `1` yapın: sitedeki gizlilik politikası ve kullanım koşulları uygulamayı ve uygulama içi satın almayı da kapsar. | — |
 | `NEXT_PUBLIC_TESSDATA_URL` | OCR dil verisinin adresi. Boşsa veri sitenin kendi `/vendor/tessdata` klasöründen sunulur ve hiçbir üçüncü taraf sunucuya istek gitmez. | Yalnızca veriyi başka bir yerden sunmak istiyorsanız |
 
 ### Analytics olayları
@@ -109,7 +116,25 @@ npm run build
 npm run start
 ```
 
-Sayfalar derleme anında üretilir ve sunucu yükü çok düşüktür. Yine de site statik dışa aktarma (`output: "export"`) ile değil, Next.js sunucusuyla çalışacak biçimde yapılandırılmıştır.
+Sayfalar derleme anında üretilir ve sunucu yükü çok düşüktür. Yine de site statik dışa aktarma (`output: "export"`) ile değil, Next.js sunucusuyla çalışacak biçimde yapılandırılmıştır. Statik dışa aktarma yalnızca iOS uygulaması için kullanılır.
+
+### iOS uygulaması (App Store)
+
+Derleme, App Store Connect ayarları, uygulama içi satın almanın tanımlanması, sandbox testi ve gönderme adımları [`docs/APP_STORE.md`](docs/APP_STORE.md) belgesindedir. Kısaca:
+
+```bash
+npm run build:app
+```
+
+```bash
+npm run cap:sync
+```
+
+```bash
+npm run cap:open
+```
+
+Her iki derleme de `.next` klasörünü kullanır; uygulamayı derledikten sonra `npm start` için `npm run build` komutunu yeniden çalıştırın.
 
 ## Proje yapısı
 
@@ -117,7 +142,8 @@ Sayfalar derleme anında üretilir ve sunucu yükü çok düşüktür. Yine de s
 src/app/(tr)/…              Türkçe rotalar (kökte: /istatistik, /pdf, /rehber)
 src/app/en/…                İngilizce rotalar (/en/statistics, /en/pdf, /en/guides)
 src/app/og/[...path]        Her sayfanın Open Graph görseli
-src/app/{sitemap,robots,manifest}.ts, ads.txt/route.ts
+src/app/{sitemap,robots,manifest}.ts, ads.txt/route.web.ts
+src/app/**/page.web.tsx     Web rotası; yanındaki page.app.tsx onu uygulama derlemesine aktarır
 src/views/                  Sayfa görünümleri; rota dosyaları bunları sarar
 src/lib/site.ts             Site adı, adresi, içerik ve yasal metin tarihleri
 src/lib/tools/registry.ts   Tek doğruluk kaynağı: araç kimliği, kategori, grup, iki dilde adres
@@ -130,7 +156,11 @@ src/content/legal/          Gizlilik, çerez ve kullanım koşulları metinleri
 src/components/tools/       ToolRenderer (araç başına ayrı paket), stats/*, pdf/*
 src/components/charts/      SVG grafikler (araç ipucu, tablo görünümü, SVG/PNG indirme)
 public/fonts/               PDF çıktısına gömülen yazı tipleri (Arimo, Tinos, Caveat)
-scripts/                    Varlık kopyalama ve test referansı üreten betikler
+src/lib/paywall/            Uygulamanın ücretsiz hak kuralları (policy.ts), StoreKit ve Anahtar Zinciri bağdaştırıcıları
+src/components/paywall/     Ödeme ekranı ve sonuç kilidi; *.web.tsx taslakları web derlemesinde onların yerini alır
+src/lib/app/                Derleme hedefi (IS_APP), iOS paylaşım ekranı ve pano
+ios/                        Xcode projesi (Capacitor); capacitor.config.ts
+scripts/                    Varlık kopyalama, uygulama derlemesi ve önizlemesi, test referansı üreten betikler
 ```
 
 ## İçerik düzenleme ve yeni araç ekleme
@@ -173,6 +203,7 @@ python scripts/pdf_fixtures.py
 
 - PDF dosyaları ve istatistik verileri kullanıcının cihazında işlenir; sunucuya gönderilmez.
 - OCR motoru ve Türkçe/İngilizce dil verisi sitenin kendi sunucusundan, yalnızca araç kullanıldığında indirilir.
+- iOS uygulamasında Google etiketleri, reklam ve çerez bandı yoktur; bu kod uygulama paketine hiç girmez. Ücretsiz hak ve satın alma durumu cihazın Anahtar Zinciri'nde tutulur; satın alma Apple tarafından işlenir.
 - Google etiketleri yalnızca kimlik girilmişse yüklenir. Kullanıcının onayına göre Consent Mode v2 sinyalleri gönderilir. Gizlilik politikası yalnızca yapılandırılmış Google hizmetlerini listeler.
 
 ## Bilinen sınırlar
@@ -193,6 +224,8 @@ python scripts/pdf_fixtures.py
 | tesseract.js, tesseract.js-core | Apache-2.0 (`public/vendor/tesseract/`) |
 | Tesseract dil verisi | Apache-2.0 (`public/vendor/tessdata/NOTICE.txt`) |
 | `@cantoo/pdf-lib`, `@cantoo/fontkit`, `docx`, `fflate`, `@dnd-kit`, Next.js, React | MIT |
+| Capacitor (`@capacitor/*`), `capacitor-secure-storage-plugin` (yalnızca iOS uygulaması) | MIT |
+| `@capgo/native-purchases` (yalnızca iOS uygulaması) | MPL-2.0 |
 
 ## Plandan farklar
 

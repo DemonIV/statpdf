@@ -1,8 +1,36 @@
+import { isNativeApp } from "@/lib/app/target";
+
 // Copying results so that they paste well into Word or Google Docs: rich
-// HTML (italics, APA table rules) plus a plain-text fallback.
+// HTML (italics, APA table rules) plus a plain-text fallback. In the iOS app
+// the web clipboard may be unavailable; the native clipboard then takes the
+// plain text.
+
+async function copyNative(text: string): Promise<boolean> {
+  if (!isNativeApp()) return false;
+  try {
+    const { writeNativeClipboard } = await import("@/lib/app/native-clipboard");
+    await writeNativeClipboard(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Copies plain text; false when the clipboard refused it. */
+export async function copyPlain(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to the native clipboard.
+  }
+  return copyNative(text);
+}
 
 export async function copyRich(html: string, text: string): Promise<boolean> {
-  if (typeof navigator === "undefined" || !navigator.clipboard) return false;
+  if (typeof navigator === "undefined" || !navigator.clipboard) return copyNative(text);
   try {
     if (typeof ClipboardItem !== "undefined" && typeof navigator.clipboard.write === "function") {
       await navigator.clipboard.write([
@@ -16,12 +44,7 @@ export async function copyRich(html: string, text: string): Promise<boolean> {
   } catch {
     // Some browsers refuse rich clipboard data; fall back to plain text.
   }
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
+  return copyPlain(text);
 }
 
 const CELL = "padding:3pt 7pt;vertical-align:top;";

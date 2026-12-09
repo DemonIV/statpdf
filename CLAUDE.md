@@ -21,6 +21,13 @@ Code, comments and commit messages are in English.
   | English | `src/app/en/…` | `/en/statistics/...`, `/en/pdf/...`, `/en/guides/...` |
 
   Route files are thin wrappers around the views in `src/views/*`.
+- **Two build targets** (`next.config.ts`; the App Store side is in `docs/APP_STORE.md`):
+  - web (`npm run build`): the site, free and unchanged.
+  - app (`npm run build:app`): a static export (`out/`) that Capacitor bundles into the iOS app (`ios/`), with the paywall. `NEXT_PUBLIC_BUILD_TARGET` is inlined, so `IS_APP` (`src/lib/app/target.ts`) is a compile-time constant.
+  - Route files whose segment config needs Cache Components are `page.web.tsx`/`layout.web.tsx`, each with a `*.app.tsx` twin that re-exports it; web-only route handlers are `*.web.ts(x)`. Metadata files (sitemap, robots, manifest, apple-icon) keep their names and export `generateStaticParams`, because Turbopack does not detect them with a compound extension.
+  - `turbopack.resolveExtensions` tries `.<target>.tsx`/`.<target>.ts` first. An app-only module has a `*.web.ts(x)` stub with the same exports, typed against the real one (`typeof`), so StoreKit and Capacitor never reach the web bundles; `GoogleTags.app.tsx` does the reverse. An `IS_APP` check alone is not enough: the import and its side effects stay in the bundle. After touching this, grep `.next/static` for `NativePurchases` and `Capacitor` (expect nothing); `build:app` fails if `out/` contains the test store or a Google tag URL.
+  - Both targets build in `.next` (with `output: "export"`, `distDir` moves the export, not the build). Run `npm run build` again before `npm start`.
+  - The Capacitor CLI needs Node 24: `npx -y -p node@24 node node_modules/@capacitor/cli/bin/capacitor sync ios`.
 - **Single source of truth for tools:** `src/lib/tools/registry.ts` (id, category, group, TR/EN slug).
   - Copy lives in `src/content/tools/{tr,en}`.
   - URLs come from `src/lib/i18n/routes.ts`.
@@ -40,7 +47,7 @@ Code, comments and commit messages are in English.
 - **Design tokens:** defined in `src/app/globals.css`. Use the component classes there (`.shell`, `.btn`, `.control`, `.apa-table`, `.prose`, `.toc-row`, …).
 - **Number formatting:** use `src/lib/format.ts`. Turkish uses a decimal comma and "%x"; English uses APA ".021".
 
-## Status (2026-11-20)
+## Status (2026-12-09)
 
 Done:
 - Scaffold.
@@ -66,7 +73,13 @@ Done:
   - `src/lib/pdf/text-edit.ts`: the editor's session (runs in view coordinates, one-page previews);
   - `ReplaceItem` in `edit.ts`, applied before the drawn items;
   - fixtures `__fixtures__/{chromium,cairo,libreoffice}-text.pdf`, made by `scripts/text_fixture.mjs` (Playwright, pdftocairo, soffice).
-- `typecheck`, `lint`, `test` (165) and `build` (294 routes) are clean.
+- iOS app with a paywall (2026-12-09; see `docs/APP_STORE.md`):
+  - `src/lib/paywall`: rules (`policy.ts`, tested), StoreKit adapter with a `--mock` test store, Keychain vault, entitlement store;
+  - `src/components/paywall`: `GateProvider` (one per tool visit), `ResultGate`, `Paywall`, `AppStatus`; `src/lib/app`: target, share sheet, native clipboard;
+  - in-app legal texts (`LegalContext.app`; `numbered()` numbers the sections, so optional ones leave no gap);
+  - `ios/`: `StaticExportRouter` in `CapacitorView.swift`, `PrivacyInfo.xcprivacy`, icon and launch image from `scripts/app_icons.py`;
+  - `scripts/serve-app.mjs` (`npm run preview:app`) and `scripts/app-paywall-e2e.mjs` (33 checks against a `--mock` build, all passing).
+- `typecheck`, `lint`, `test` (178), `build` (294 routes) and `build:app` (142 pages) are clean.
 - Every statistics tool passes the sample-data smoke test, and every PDF tool passes an end-to-end run (upload → action → download) in both languages, on desktop and on an emulated phone, against `next start`.
 - Wrap-up:
   - `README.md` rewritten in Turkish (setup, every variable, deploy, structure, tests, limits, licences).
@@ -76,7 +89,8 @@ Done:
 
 The plan is complete. Out-of-plan phases are listed at the end of `docs/PLAN.md`. Before going live:
 - set `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_CONTACT_EMAIL` and the operator name and address;
-- try the editor and signer by hand in Safari and Firefox (automated runs cover Chromium only).
+- try the editor and signer by hand in Safari and Firefox (automated runs cover Chromium only);
+- for the app: run the device checklist in `docs/APP_STORE.md` (StoreKit sandbox, Keychain, share sheet), and set `NEXT_PUBLIC_IOS_APP=1` on the website once the app is listed.
 
 ## Notes
 
@@ -106,6 +120,14 @@ The plan is complete. Out-of-plan phases are listed at the end of `docs/PLAN.md`
   - `replaceRuns` calls `page.node.normalize()` before reading, so pdf-lib's q/Q wrapper is part of the rewritten stream and later drawing on the page is not thrown off.
   - The editor previews rewritten pages by rendering the real output of a one-page copy; while typing, the old glyphs are covered with the colour sampled around the run (`editor/sample.ts`).
   - OCR language data is self-hosted (`public/vendor/tessdata`, from `@tesseract.js-data/*`); no request leaves the site. The sandbox blocks jsDelivr, so do not rely on it in tests.
+- **Paywall (app only):**
+  - Rules live in `src/lib/paywall/policy.ts`. One free use is one tool visit in which the user first gets a result from their own data; everything on that page stays free. Sample data, default inputs and `test-selector` are always free. Leaving the page ends the visit (`GateProvider` is keyed by tool id).
+  - Statistics tools feed the gate through `useTrackResult(toolId, signature)`. Keep passing `null` for defaults and invalid input, or defaults get locked (or spend the free use). `ToolShell` reports the sample data button and typed edits (`isDataEdit`).
+  - PDF tools: a finished file shown through `ResultPanel` is gated. Output shown anywhere else must be wrapped in `ResultGate` (see `PdfToText`, `OcrPdf`).
+  - Never write the price: it comes from StoreKit. Product id `statpdf.full`.
+  - Files leave through `downloadBlob` (`src/lib/download.ts`): WKWebView ignores `<a download>`, so the app writes to its cache and opens the share sheet. Copying goes through `copyPlain`/`copyRich`, which fall back to the native clipboard.
+  - App copy must not call the app free or point to the website as a way around the purchase (App Review 3.1.1); `src/lib/i18n/ui.ts` and the legal texts have app variants.
+  - Test: `npm run build:app -- --mock`, `npm run preview:app`, `node scripts/app-paywall-e2e.mjs`. Type only after hydration (the script waits for it). Build again without `--mock` before `npm run cap:sync`.
 - **pdf.js 6:** close a document through its loading task (`task.destroy()`); `PDFDocumentProxy.destroy` is gone. `fontExtraProperties: true` exposes font names, which carry "Bold"/"Italic".
 - **Verifying tools:**
   - Statistics: a Playwright script that opens each tool page, clicks "Örnek veri"/"Sample data" and checks for console errors and an empty result catches most regressions.

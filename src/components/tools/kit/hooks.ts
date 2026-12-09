@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo } from "react";
+import { useGateSignal } from "@/components/paywall/context";
 import { trackToolComplete } from "@/lib/analytics";
 import { parseNumber, parseNumbers, parseTable, type ParsedNumbers, type ParsedTable } from "@/lib/parse";
 
@@ -23,9 +24,12 @@ export function useNumber(text: string): number {
 /**
  * Reports a finished calculation to analytics once the inputs have settled.
  * `signature` identifies the inputs of a valid result (null when there is
- * none), so the same result is not counted twice.
+ * none, or while the inputs are still the defaults), so the same result is
+ * not counted twice. In the app the paywall uses the same signature to tell
+ * the user's own results from defaults and sample data.
  */
 export function useTrackResult(toolId: string, signature: string | null): void {
+  useGateSignal(signature);
   useEffect(() => {
     if (!signature) return;
     const timer = window.setTimeout(() => trackToolComplete(toolId, "stats"), 1500);

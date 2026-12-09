@@ -1,3 +1,4 @@
+import { IS_APP } from "@/lib/app/target";
 import { publicEnv } from "@/lib/env";
 import type { Locale } from "@/lib/i18n/config";
 import { routePath } from "@/lib/i18n/routes";
@@ -11,6 +12,15 @@ const builders: Record<Locale, (ctx: LegalContext) => LegalContentMap> = {
   tr: buildTrLegal,
   en: buildEnLegal,
 };
+
+/** The host of an absolute URL; empty for a path on the site itself. */
+function hostOf(url: string): string {
+  try {
+    return /^https?:\/\//.test(url) ? new URL(url).host : "";
+  } catch {
+    return "";
+  }
+}
 
 /** Facts the legal texts depend on, resolved from configuration. */
 export function legalContext(locale: Locale): LegalContext {
@@ -28,6 +38,8 @@ export function legalContext(locale: Locale): LegalContext {
       adsense: Boolean(publicEnv.adsenseClient),
     },
     consentMode: publicEnv.consentMode,
+    app: { inApp: IS_APP, listed: IS_APP || process.env.NEXT_PUBLIC_IOS_APP === "1" },
+    ocrHost: hostOf(publicEnv.tessdataUrl),
     paths: {
       contact: routePath("contact", locale),
       privacy: routePath("privacy", locale),

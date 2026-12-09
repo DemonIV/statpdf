@@ -19,3 +19,9 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
   };
 }
+
+// Opts this route into static generation for the app's static export
+// (output: "export"), where Cache Components and its segment config are off.
+export function generateStaticParams() {
+  return [{}];
+}

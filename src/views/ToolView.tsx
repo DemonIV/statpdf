@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AdSlot } from "@/components/analytics/AdSlot";
+import { AccessBadge } from "@/components/paywall/AppStatus";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ToolIndex } from "@/components/tools/ToolIndex";
 import { ToolRenderer } from "@/components/tools/ToolRenderer";
 import { Icon } from "@/components/ui/Icon";
 import { getToolContent } from "@/content/tools";
+import { IS_APP } from "@/lib/app/target";
 import type { Locale } from "@/lib/i18n/config";
 import { routePath, toolPath } from "@/lib/i18n/routes";
 import { getUi } from "@/lib/i18n/ui";
@@ -82,8 +84,14 @@ export function ToolView({
             {category === "stats" ? ui.tool.privacyStats : ui.tool.privacyPdf}
           </li>
           <li className="flex items-center gap-1.5">
-            <Icon name="check" size={16} />
-            {ui.tool.free}
+            {IS_APP ? (
+              <AccessBadge toolId={tool.id} category={category} locale={locale} />
+            ) : (
+              <>
+                <Icon name="check" size={16} />
+                {ui.tool.free}
+              </>
+            )}
           </li>
         </ul>
         {tool.experimental ? (

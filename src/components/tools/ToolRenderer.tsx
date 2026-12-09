@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
+import { GateProvider } from "@/components/paywall/GateProvider";
+import { IS_APP } from "@/lib/app/target";
 import type { Locale } from "@/lib/i18n/config";
 
 // Maps a tool id to its interactive component. Each one is a separate
@@ -97,5 +99,13 @@ export function hasTool(id: string): boolean {
 export function ToolRenderer({ id, locale }: { id: string; locale: Locale }) {
   const Component = components[id];
   if (!Component) return <Skeleton />;
+  if (IS_APP) {
+    // The app's paywall: one visit per tool page (see src/lib/paywall/policy.ts).
+    return (
+      <GateProvider key={id} toolId={id} locale={locale}>
+        <Component locale={locale} />
+      </GateProvider>
+    );
+  }
   return <Component locale={locale} />;
 }

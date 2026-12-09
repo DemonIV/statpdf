@@ -1,3 +1,4 @@
+import { downloadBlob } from "@/lib/download";
 import { PdfError } from "./errors";
 import { fontStyle, toRuns, type PageRuns } from "./text";
 
@@ -220,16 +221,5 @@ export async function pageRuns(doc: PdfJsDocument, pageNumber: number, styles: b
 
 /** Starts a browser download of the bytes. */
 export function downloadBytes(bytes: Uint8Array | Blob, name: string, type: string): void {
-  const blob = bytes instanceof Blob ? bytes : new Blob([bytes as Uint8Array<ArrayBuffer>], { type });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.rel = "noopener";
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // Some browsers start reading the file after click() returns.
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  downloadBlob(bytes instanceof Blob ? bytes : new Blob([bytes as Uint8Array<ArrayBuffer>], { type }), name);
 }

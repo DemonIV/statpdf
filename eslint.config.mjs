@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Minified pdf.js and tesseract workers copied by scripts/copy-assets.mjs.
     "public/vendor/**",
+    // The app build and the copy of it that `cap sync` puts in the iOS project.
+    "ios/App/App/public/**",
+    "ios/App/build/**",
   ]),
   {
     // App Router only: a <head> element in a root layout (SiteShell,

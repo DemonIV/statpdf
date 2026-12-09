@@ -23,5 +23,14 @@ export interface LegalContext {
   pdfCount: number;
   services: { analytics: boolean; ads: boolean; adsense: boolean };
   consentMode: "advanced" | "basic";
+  /**
+   * The iOS app. `inApp`: the texts are shown inside the app (they describe
+   * the app, not the website). `listed`: the texts must also cover the app,
+   * always in the app and on the website once NEXT_PUBLIC_IOS_APP=1 (the
+   * App Store links to the website's privacy policy).
+   */
+  app: { inApp: boolean; listed: boolean };
+  /** Host the OCR language data is downloaded from; empty when it comes with the site. */
+  ocrHost: string;
   paths: { contact: string; privacy: string; cookies: string; terms: string };
 }

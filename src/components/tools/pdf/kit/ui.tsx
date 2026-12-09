@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { ResultGate } from "@/components/paywall/ResultGate";
 import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
 import { trackDownload } from "@/lib/analytics";
+import { IS_APP } from "@/lib/app/target";
 import { formatBytes } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 import { toolPath } from "@/lib/i18n/routes";
@@ -328,16 +330,20 @@ const KIND: Record<string, string> = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 };
 
-/** The finished files with download buttons; several files also come as one ZIP. */
-export function ResultPanel({
-  files,
-  zipName,
-  toolId,
-  labels,
-  locale,
-  onStartOver,
-  children,
-}: {
+/**
+ * The finished files with download buttons; several files also come as one
+ * ZIP. In the app the panel is behind the paywall once the free use is spent.
+ */
+export function ResultPanel(props: ResultPanelProps) {
+  if (!IS_APP) return <FilesPanel {...props} />;
+  return (
+    <ResultGate kind="file" onBack={props.onStartOver} backLabel={props.labels.startOver}>
+      <FilesPanel {...props} />
+    </ResultGate>
+  );
+}
+
+interface ResultPanelProps {
   files: OutputFile[];
   zipName?: string;
   toolId: string;
@@ -346,7 +352,17 @@ export function ResultPanel({
   onStartOver: () => void;
   /** Extra facts shown under the heading, such as the size change. */
   children?: ReactNode;
-}) {
+}
+
+function FilesPanel({
+  files,
+  zipName,
+  toolId,
+  labels,
+  locale,
+  onStartOver,
+  children,
+}: ResultPanelProps) {
   const save = (file: OutputFile) => {
     downloadBytes(file.bytes, file.name, file.type);
     trackDownload(toolId, KIND[file.type] ?? "file");

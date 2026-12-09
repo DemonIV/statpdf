@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ResultGate } from "@/components/paywall/ResultGate";
 import type { ToolProps } from "@/components/tools/ToolRenderer";
+import { copyPlain } from "@/components/tools/kit/clipboard";
 import { Choice } from "@/components/tools/kit/fields";
 import { Notice } from "@/components/tools/kit/results";
 import { Icon } from "@/components/ui/Icon";
+import { IS_APP } from "@/lib/app/target";
 import { trackCopy, trackDownload } from "@/lib/analytics";
 import { downloadBytes, pageRuns } from "@/lib/pdf/render";
 import { pageLinesText, pageText, type PageRuns } from "@/lib/pdf/text";
@@ -94,14 +97,11 @@ function Extractor({ file, labels, locale }: { file: PdfFile; labels: PdfLabels;
   }
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(full);
-      trackCopy("pdf-to-text", "table");
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard access can be refused; the text stays selectable on the page.
-    }
+    // Clipboard access can be refused; the text stays selectable on the page.
+    if (!(await copyPlain(full))) return;
+    trackCopy("pdf-to-text", "table");
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   };
   const download = () => {
     // A BOM lets older Windows programs recognise UTF-8 and show ş, ğ, ı correctly.
@@ -109,7 +109,7 @@ function Extractor({ file, labels, locale }: { file: PdfFile; labels: PdfLabels;
     trackDownload("pdf-to-text", "txt");
   };
 
-  return (
+  const card = (
     <ToolCard>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <Choice
@@ -143,6 +143,7 @@ function Extractor({ file, labels, locale }: { file: PdfFile; labels: PdfLabels;
       </div>
     </ToolCard>
   );
+  return IS_APP ? <ResultGate kind="file">{card}</ResultGate> : card;
 }
 
 export default function PdfToText({ locale }: ToolProps) {

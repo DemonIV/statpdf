@@ -3,6 +3,7 @@ import { plex, stix } from "@/app/fonts";
 import { ConsentBanner } from "@/components/analytics/ConsentBanner";
 import { GoogleTags } from "@/components/analytics/GoogleTags";
 import { gtagBootstrapScript } from "@/lib/analytics";
+import { IS_APP } from "@/lib/app/target";
 import { hasGoogleTags, publicEnv } from "@/lib/env";
 import type { Locale } from "@/lib/i18n/config";
 import { routePath } from "@/lib/i18n/routes";
@@ -21,7 +22,7 @@ export function SiteShell({ locale, children }: { locale: Locale; children: Reac
   const hasGtag = Boolean(publicEnv.gaId || publicEnv.adsId);
 
   return (
-    <html lang={locale} className={`${plex.variable} ${stix.variable}`} suppressHydrationWarning>
+    <html lang={locale} className={`${plex.variable} ${stix.variable}`} data-app={IS_APP ? "" : undefined} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
         {hasGtag ? <script dangerouslySetInnerHTML={{ __html: gtagBootstrapScript() }} /> : null}
