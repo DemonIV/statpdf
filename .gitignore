@@ -46,3 +46,6 @@ next-env.d.ts
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# App Store screenshots made by scripts/app-screenshots.mjs
+/app-store-screenshots/

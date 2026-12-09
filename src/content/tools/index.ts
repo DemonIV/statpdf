@@ -1,3 +1,5 @@
+import { forDeviceDeep } from "@/lib/app/device-copy";
+import { IS_APP } from "@/lib/app/target";
 import type { Locale } from "@/lib/i18n/config";
 import { tools } from "@/lib/tools/registry";
 import { enPdf } from "./en/pdf";
@@ -15,10 +17,17 @@ const content: Record<Locale, ToolContentMap> = {
   en: { ...enStatsA, ...enStatsB, ...enStatsC, ...enPdf },
 };
 
+// The app's copy says "on your device" where the site's says "in your browser".
+const appCopy = new Map<string, ToolContent>();
+
 export function getToolContent(id: string, locale: Locale): ToolContent {
   const entry = content[locale][id];
   if (!entry) throw new Error(`Missing ${locale} content for tool "${id}"`);
-  return entry;
+  if (!IS_APP) return entry;
+  const key = `${locale}:${id}`;
+  let copy = appCopy.get(key);
+  if (!copy) appCopy.set(key, (copy = forDeviceDeep(entry, locale)));
+  return copy;
 }
 
 /** Tool ids that lack copy in some language; empty when everything is in place. */

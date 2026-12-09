@@ -1,3 +1,4 @@
+import { forDeviceDeep } from "@/lib/app/device-copy";
 import { IS_APP } from "@/lib/app/target";
 import type { PdfGroup, StatsGroup } from "@/lib/tools/registry";
 import type { Locale } from "./config";
@@ -337,7 +338,10 @@ const en: Ui = {
   breadcrumbs: "Breadcrumb",
 };
 
-const dictionaries: Record<Locale, Ui> = { tr, en };
+// The app's copy says "on your device" where the site's says "in your browser".
+const dictionaries: Record<Locale, Ui> = IS_APP
+  ? { tr: forDeviceDeep(tr, "tr"), en: forDeviceDeep(en, "en") }
+  : { tr, en };
 
 export function getUi(locale: Locale): Ui {
   return dictionaries[locale];

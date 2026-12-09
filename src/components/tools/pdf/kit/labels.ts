@@ -1,3 +1,5 @@
+import { forDeviceDeep } from "@/lib/app/device-copy";
+import { IS_APP } from "@/lib/app/target";
 import type { Locale } from "@/lib/i18n/config";
 
 // Interface strings shared by every PDF tool. Strings that belong to a
@@ -139,6 +141,11 @@ const en: PdfLabels = {
   dndCancelled: (name) => `${name} was not moved.`,
 };
 
+// The app's copy says "on your device" where the site's says "in your browser".
+const labels: Record<Locale, PdfLabels> = IS_APP
+  ? { tr: forDeviceDeep(tr, "tr"), en: forDeviceDeep(en, "en") }
+  : { tr, en };
+
 export function pdfLabels(locale: Locale): PdfLabels {
-  return locale === "tr" ? tr : en;
+  return labels[locale];
 }

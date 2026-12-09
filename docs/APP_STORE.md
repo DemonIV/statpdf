@@ -135,8 +135,28 @@ Ardından <http://localhost:4321> adresini açın. Ödeme akışının otomatik 
 
 ## 5. Ekran görüntüleri ve sürüm bilgileri
 
-- Gerekli ekran görüntüleri: **6,9 inç iPhone** (1320×2868 veya 1290×2796). Proje iPad'i de desteklediği için **13 inç iPad** (2064×2752) görüntüleri de gerekir. iPad'i desteklemek istemezseniz Xcode'da **Supported Destinations** listesinden iPad'i kaldırın.
-- Önerilen görüntüler: ana sayfa, APA çıktılı bir istatistik sonucu, bir grafik, PDF düzenleyici, PDF birleştirme, ödeme ekranı değil.
+App Store'un istediği iki boyut için hazır bir set üretilir: **6,9 inç iPhone** (1320×2868) ve **13 inç iPad** (2064×2752; proje iPad'i de desteklediği için gerekli). Türkçe ve İngilizce, her biri altı ekran:
+
+1. Ana sayfa · 2. APA raporu (t-testi) · 3. Grafik (ANOVA) · 4. "Hangi test?" sihirbazı · 5. PDF düzenleyici · 6. PDF birleştirme
+
+```bash
+npm run build:app
+```
+
+```bash
+npm run preview:app
+```
+
+Ardından başka bir terminalde:
+
+```bash
+npm run screenshots:app
+```
+
+Çıktı `app-store-screenshots/{tr,en}/{iphone,ipad}/` klasörüne yazılır (git'e eklenmez). Klasördeki görüntüler mağaza için başlıklıdır (mavi zemin üzerinde bir başlık ve ekranın kendisi); `raw/` alt klasöründe başlıksız hâlleri vardır. App Store Connect'te Türkçe seti **Türkçe** yerelleştirmeye, İngilizce seti **İngilizce (ABD)** yerelleştirmeye yükleyin. Başlıklar `scripts/app-screenshots.mjs` içindeki `captions` alanındadır. PDF ekranlarında görünen belgeler betik tarafından üretilen örnek tez sayfalarıdır.
+
+- iPad'i desteklemek istemezseniz Xcode'da **Supported Destinations** listesinden iPad'i kaldırın; o zaman iPad görüntüleri gerekmez.
+- Ödeme ekranını mağaza görüntülerine koymayın.
 - Alt başlık (en fazla 30 karakter), ör. "APA istatistik ve PDF araçları".
 - Anahtar sözcükler (en fazla 100 karakter, virgülle), ör. `istatistik,spss,apa,t testi,anova,korelasyon,pdf birleştir,pdf düzenle,tez,akademik`.
 - Açıklamanın ilk satırlarında "ücretsiz indirme, tek seferlik tam sürüm" modelini açıkça yazın: "Örnek verilerle tüm araçları deneyin, bir aracı kendi verinizle ücretsiz kullanın; tam sürüm tek seferlik 149,99 TL."

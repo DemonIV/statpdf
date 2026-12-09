@@ -78,8 +78,9 @@ Done:
   - `src/components/paywall`: `GateProvider` (one per tool visit), `ResultGate`, `Paywall`, `AppStatus`; `src/lib/app`: target, share sheet, native clipboard;
   - in-app legal texts (`LegalContext.app`; `numbered()` numbers the sections, so optional ones leave no gap);
   - `ios/`: `StaticExportRouter` in `CapacitorView.swift`, `PrivacyInfo.xcprivacy`, icon and launch image from `scripts/app_icons.py`;
-  - `scripts/serve-app.mjs` (`npm run preview:app`) and `scripts/app-paywall-e2e.mjs` (33 checks against a `--mock` build, all passing).
-- `typecheck`, `lint`, `test` (178), `build` (294 routes) and `build:app` (142 pages) are clean.
+  - `scripts/serve-app.mjs` (`npm run preview:app`) and `scripts/app-paywall-e2e.mjs` (33 checks against a `--mock` build, all passing);
+  - `scripts/app-screenshots.mjs` (`npm run screenshots:app`): App Store screenshots, iPhone 6.9" and iPad 13", TR and EN, plain and captioned, into the gitignored `app-store-screenshots/`.
+- `typecheck`, `lint`, `test` (184), `build` (294 routes) and `build:app` (142 pages) are clean.
 - Every statistics tool passes the sample-data smoke test, and every PDF tool passes an end-to-end run (upload → action → download) in both languages, on desktop and on an emulated phone, against `next start`.
 - Wrap-up:
   - `README.md` rewritten in Turkish (setup, every variable, deploy, structure, tests, limits, licences).
@@ -127,6 +128,7 @@ The plan is complete. Out-of-plan phases are listed at the end of `docs/PLAN.md`
   - Never write the price: it comes from StoreKit. Product id `statpdf.full`.
   - Files leave through `downloadBlob` (`src/lib/download.ts`): WKWebView ignores `<a download>`, so the app writes to its cache and opens the share sheet. Copying goes through `copyPlain`/`copyRich`, which fall back to the native clipboard.
   - App copy must not call the app free or point to the website as a way around the purchase (App Review 3.1.1); `src/lib/i18n/ui.ts` and the legal texts have app variants.
+  - The site's copy says "in your browser" and "reload the page". In the app, `forDevice()` (`src/lib/app/device-copy.ts`) rewrites those phrases to "on your device" in tool content, guides, `ui.ts` and the PDF labels. It works on whole phrases: Turkish "tarayıcı" also means scanner. New copy that says where the work happens must match a phrase there; `device-copy.test.ts` fails otherwise.
   - Test: `npm run build:app -- --mock`, `npm run preview:app`, `node scripts/app-paywall-e2e.mjs`. Type only after hydration (the script waits for it). Build again without `--mock` before `npm run cap:sync`.
 - **pdf.js 6:** close a document through its loading task (`task.destroy()`); `PDFDocumentProxy.destroy` is gone. `fontExtraProperties: true` exposes font names, which carry "Bold"/"Italic".
 - **Verifying tools:**

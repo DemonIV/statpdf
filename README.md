@@ -52,6 +52,7 @@ Türkçe site <http://localhost:3000>, İngilizce site <http://localhost:3000/en
 | `npm run cap:sync` | `out/` klasörünü ve eklentileri Xcode projesine (`ios/`) aktarır (Node 24 gerekir) |
 | `npm run cap:open` | Xcode projesini açar (yalnızca Mac) |
 | `npm run preview:app` | `out/` klasörünü iOS uygulamasının yönlendirmesiyle <http://localhost:4321> adresinde sunar |
+| `npm run screenshots:app` | `preview:app` açıkken App Store ekran görüntülerini üretir (iPhone ve iPad, Türkçe ve İngilizce; `app-store-screenshots/`) |
 
 ## Ortam değişkenleri
 

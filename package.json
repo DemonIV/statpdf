@@ -16,6 +16,7 @@
     "cap:sync": "cap sync ios",
     "cap:open": "cap open ios",
     "preview:app": "node scripts/serve-app.mjs",
+    "screenshots:app": "node scripts/app-screenshots.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { track } from "@/lib/analytics";
+import { IS_APP } from "@/lib/app/target";
 import { otherLocale, type Locale } from "@/lib/i18n/config";
 import { alternatePath } from "@/lib/i18n/routes";
 import { setTheme, useIsDark } from "@/lib/useStore";
@@ -228,7 +229,8 @@ export function ToolSearch({ labels }: { labels: SearchLabels }) {
         <Icon name="search" />
         <span className="hidden lg:inline">{labels.button}</span>
         <kbd className="hidden rounded border border-line px-1.5 text-xs text-ink-3 lg:inline">
-          Ctrl K
+          {/* iPad keyboards have no Ctrl shortcut for this; the handler accepts ⌘ too. */}
+          {IS_APP ? "⌘ K" : "Ctrl K"}
         </kbd>
         <span className="sr-only lg:hidden">{labels.button}</span>
       </button>
